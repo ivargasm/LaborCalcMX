@@ -13,8 +13,6 @@ const UnifiedCalculator = () => {
   const [diasVacaciones, setDiasVacaciones] = useState(12);
   const [salarioMinimo, setSalarioMinimo] = useState(278.80);
   const [diasTrabajadosNoPagados, setDiasTrabajadosNoPagados] = useState(0);
-  const [incluirBonos, setIncluirBonos] = useState(false);
-  const [montoBonos, setMontoBonos] = useState(0);
   const [tipoAccion, setTipoAccion] = useState('indemnizacion');
   const [extras, setExtras] = useState([]);
   const [showDetails, setShowDetails] = useState(false);
@@ -28,9 +26,9 @@ const UnifiedCalculator = () => {
     if (fechaInicio && fechaFin) {
       const entrada = new Date(fechaInicio);
       const salida = new Date(fechaFin);
-      
+
       if (salida < entrada) return;
-      
+
       const diffTime = Math.abs(salida - entrada);
       setDiasTrabajados(Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
 
@@ -53,7 +51,7 @@ const UnifiedCalculator = () => {
 
       // si la nueva fecha de entrada es mayor a la fecha de salida, restar un año
       if (nuevaFechaEntrada > salida) {
-          nuevaFechaEntrada.setFullYear(nuevaFechaEntrada.getFullYear() - 1);
+        nuevaFechaEntrada.setFullYear(nuevaFechaEntrada.getFullYear() - 1);
       }
 
       // Calcular días trabajados en el último año
@@ -79,14 +77,13 @@ const UnifiedCalculator = () => {
     return 12; // por default año 1 o menos
   };
 
-  // Preparar extras para cálculos
-  useEffect(() => {
-    if (incluirBonos && montoBonos > 0) {
-      setExtras([{ monto: montoBonos, periodicidad: 'mensual', concepto: 'Bonos pendientes' }]);
-    } else {
-      setExtras([]);
-    }
-  }, [incluirBonos, montoBonos]);
+  // Calcular total de extras diarios
+  const totalExtrasDiarios = extras.reduce((sum, extra) => {
+    const divisor = extra.periodicidad === 'mensual' ? 30 :
+      extra.periodicidad === 'quincenal' ? 15 :
+        extra.periodicidad === 'semanal' ? 7 : 1;
+    return sum + (extra.monto / divisor);
+  }, 0);
 
   const calculos = useCalculos({
     salarioDiario,
@@ -101,26 +98,33 @@ const UnifiedCalculator = () => {
   });
 
   const calculateFiniquito = () => {
-    const aguinaldo = (diasAguinaldo / 365) * diasTrabajadosAnio * salarioDiario;
-    const vacaciones = (diasVacaciones / 365) * diasVacacionesTrabajados * salarioDiario;
+    // Calcular salario integrado
+    const salarioDiarioIntegrado = salarioDiario + totalExtrasDiarios;
+
+    const aguinaldo = (diasAguinaldo / 365) * diasTrabajadosAnio * salarioDiarioIntegrado;
+    const vacaciones = (diasVacaciones / 365) * diasVacacionesTrabajados * salarioDiarioIntegrado;
     const primaVacacional = vacaciones / 4; // 25% = dividir entre 4
-    const diasNoPagados = diasTrabajadosNoPagados * salarioDiario;
-    const bonosPendientes = incluirBonos ? montoBonos : 0;
-    
+    const diasNoPagados = diasTrabajadosNoPagados * salarioDiarioIntegrado;
+
+    // 15 días de ley (indemnización mínima)
+    const indemnizacion15Dias = salarioDiarioIntegrado * 15;
+
     // Prima de antigüedad obligatoria para 15+ años
     const añosAntiguedad = diasTrabajados / 365;
     const primaAntiguedad = añosAntiguedad >= 15 ? (12 / 365) * diasTrabajados * (2 * salarioMinimo) : 0;
-    
+
     return {
+      salarioDiarioIntegrado,
+      totalExtrasDiarios,
       aguinaldo,
       vacaciones,
       primaVacacional,
       diasNoPagados,
-      bonosPendientes,
+      indemnizacion15Dias,
       primaAntiguedad,
       añosAntiguedad,
       diasVacacionesTrabajados,
-      total: aguinaldo + vacaciones + primaVacacional + diasNoPagados + bonosPendientes + primaAntiguedad
+      total: aguinaldo + vacaciones + primaVacacional + diasNoPagados + indemnizacion15Dias + primaAntiguedad
     };
   };
 
@@ -130,8 +134,8 @@ const UnifiedCalculator = () => {
   const descargarReporte = () => {
     const fecha = new Date().toLocaleDateString('es-MX');
     const añosDeAntigüedad = (diasTrabajados / 365).toFixed(2);
-    
-    const contenido = activeTab === 'finiquito' ? 
+
+    const contenido = activeTab === 'finiquito' ?
       `REPORTE DE FINIQUITO
 ${'='.repeat(50)}
 
@@ -213,10 +217,10 @@ ${'-'.repeat(25)}
 Salario diario base: $${salarioDiario.toFixed(2)}
 ${extras.length > 0 ? `Extras:
 ${extras.map(extra => {
-  const divisor = extra.periodicidad === 'mensual' ? 30 : extra.periodicidad === 'quincenal' ? 15 : extra.periodicidad === 'semanal' ? 7 : 1;
-  const montoDiario = extra.monto / divisor;
-  return `  - ${extra.concepto}: $${extra.monto.toFixed(2)} ${extra.periodicidad} = $${montoDiario.toFixed(2)} diario`;
-}).join('\n')}
+        const divisor = extra.periodicidad === 'mensual' ? 30 : extra.periodicidad === 'quincenal' ? 15 : extra.periodicidad === 'semanal' ? 7 : 1;
+        const montoDiario = extra.monto / divisor;
+        return `  - ${extra.concepto}: $${extra.monto.toFixed(2)} ${extra.periodicidad} = $${montoDiario.toFixed(2)} diario`;
+      }).join('\n')}
 Total extras diarios: $${results.totalExtrasDiarios?.toFixed(2) || '0.00'}
 ` : ''}Salario diario integrado: $${results.salarioDiarioIntegrado?.toFixed(2) || salarioDiario.toFixed(2)}
 Salario mínimo vigente: $${salarioMinimo.toFixed(2)}
@@ -281,23 +285,23 @@ Fecha: ${fecha}
   };
 
   return (
-    <div className="min-h-screen" style={{backgroundColor: 'var(--main-bg)'}}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--main-bg)' }}>
       {/* Header */}
-      <div className="border-b" style={{borderColor: 'var(--brackets)'}}>
+      <div className="border-b" style={{ borderColor: 'var(--brackets)' }}>
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setCurrentStep('welcome')}
                 className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors hover:opacity-90"
-                style={{backgroundColor: 'var(--btn)', color: 'var(--btn-text)'}}
+                style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
               >
                 <ArrowLeft className="h-4 w-4" />
                 Inicio
               </button>
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded" style={{backgroundColor: 'var(--details)'}}></div>
-                <span className="text-lg font-semibold" style={{color: 'var(--main-title)'}}>
+                <div className="w-6 h-6 rounded" style={{ backgroundColor: 'var(--details)' }}></div>
+                <span className="text-lg font-semibold" style={{ color: 'var(--main-title)' }}>
                   Calculadora de Finiquito e Indemnización
                 </span>
               </div>
@@ -309,10 +313,10 @@ Fecha: ${fecha}
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Title */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2" style={{color: 'var(--main-title)'}}>
+          <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--main-title)' }}>
             Calculadora Unificada
           </h1>
-          <p style={{color: 'var(--gray)'}}>
+          <p style={{ color: 'var(--gray)' }}>
             Ingrese los datos para calcular el monto correspondiente a su finiquito o indemnización.
           </p>
         </div>
@@ -321,15 +325,15 @@ Fecha: ${fecha}
           {/* Left Panel - Form */}
           <div className="lg:col-span-2 space-y-6">
             {/* Datos Iniciales */}
-            <div className="p-6 rounded-lg border" style={{backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)'}}>
-              <h2 className="text-xl font-semibold mb-6" style={{color: 'var(--main-text)'}}>
+            <div className="p-6 rounded-lg border" style={{ backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)' }}>
+              <h2 className="text-xl font-semibold mb-6" style={{ color: 'var(--main-text)' }}>
                 Datos Iniciales
               </h2>
-              
+
               {/* Primera fila */}
               <div className="grid md:grid-cols-3 gap-4 mb-6">
                 <div>
-                  <label className="block text-sm font-medium mb-2" style={{color: 'var(--labels)'}}>
+                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
                     Salario diario (MXN)
                   </label>
                   <input
@@ -339,11 +343,11 @@ Fecha: ${fecha}
                     onChange={(e) => setSalarioDiario(parseFloat(e.target.value) || 0)}
                     placeholder="Ej: 500.00"
                     className="w-full p-3 border rounded-md"
-                    style={{backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)'}}
+                    style={{ backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)' }}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2" style={{color: 'var(--labels)'}}>
+                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
                     Fecha de ingreso
                   </label>
                   <input
@@ -351,11 +355,11 @@ Fecha: ${fecha}
                     value={fechaInicio}
                     onChange={(e) => setFechaInicio(e.target.value)}
                     className="w-full p-3 border rounded-md"
-                    style={{backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)'}}
+                    style={{ backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)' }}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2" style={{color: 'var(--labels)'}}>
+                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
                     Fecha de salida
                   </label>
                   <input
@@ -363,11 +367,11 @@ Fecha: ${fecha}
                     value={fechaFin}
                     onChange={(e) => setFechaFin(e.target.value)}
                     className="w-full p-3 border rounded-md"
-                    style={{backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)'}}
+                    style={{ backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)' }}
                   />
                 </div>
               </div>
-              
+
               {/* Segunda fila */}
               <div className="grid md:grid-cols-3 gap-4">
                 <div>
@@ -410,8 +414,81 @@ Fecha: ${fecha}
               </div>
             </div>
 
+            {/* Sección de Extras - COMÚN PARA AMBOS */}
+            <div className="p-6 rounded-lg border" style={{ backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)' }}>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-semibold" style={{ color: 'var(--main-text)' }}>Conceptos Extras</h3>
+                <button
+                  onClick={() => setExtras([...extras, { id: Date.now(), concepto: '', monto: 0, periodicidad: 'mensual' }])}
+                  className="flex items-center gap-2 px-4 py-2 text-white rounded-lg transition-colors hover:opacity-90"
+                  style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                >
+                  <span className="text-sm">+</span>
+                  Agregar Extra
+                </button>
+              </div>
+
+              <p className="text-sm mb-4" style={{ color: 'var(--gray)' }}>
+                Agrega bonos, comisiones, vales de despensa u otros conceptos que se integran al salario.
+              </p>
+
+              {extras.length > 0 && (
+                <div className="space-y-3">
+                  {extras.map((extra) => (
+                    <div key={extra.id} className="flex gap-3 items-center">
+                      <input
+                        type="text"
+                        placeholder="Concepto (ej: Vales de despensa)"
+                        value={extra.concepto}
+                        onChange={e => setExtras(extras.map(ex => ex.id === extra.id ? { ...ex, concepto: e.target.value } : ex))}
+                        className="flex-1 p-2 border rounded-md"
+                        style={{ backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)' }}
+                      />
+                      <select
+                        value={extra.periodicidad}
+                        onChange={e => setExtras(extras.map(ex => ex.id === extra.id ? { ...ex, periodicidad: e.target.value } : ex))}
+                        className="w-28 p-2 border rounded-md"
+                        style={{ backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)' }}
+                      >
+                        <option value="mensual">Mensual</option>
+                        <option value="quincenal">Quincenal</option>
+                        <option value="semanal">Semanal</option>
+                        <option value="diario">Diario</option>
+                      </select>
+                      <input
+                        type="number"
+                        placeholder="Monto"
+                        value={extra.monto}
+                        onChange={e => setExtras(extras.map(ex => ex.id === extra.id ? { ...ex, monto: Number(e.target.value) } : ex))}
+                        className="w-24 p-2 border rounded-md"
+                        style={{ backgroundColor: 'var(--main-bg-90)', borderColor: 'var(--brackets)', color: 'var(--main-text)' }}
+                      />
+                      <button
+                        onClick={() => setExtras(extras.filter(ex => ex.id !== extra.id))}
+                        className="p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg transition-colors"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  <div className="mt-3 p-3 rounded-lg" style={{ backgroundColor: 'var(--card-code)' }}>
+                    <p className="text-sm font-medium" style={{ color: 'var(--main-text)' }}>
+                      Total extras diarios: <span style={{ color: 'var(--details)' }}>${totalExtrasDiarios.toFixed(2)}</span>
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {extras.length === 0 && (
+                <p className="text-sm" style={{ color: 'var(--gray)' }}>
+                  No hay extras agregados. Los extras son pagos adicionales al salario base como bonos, comisiones, vales, etc.
+                </p>
+              )}
+            </div>
+
             {/* Tabs */}
-            <div className="border-b" style={{borderColor: 'var(--brackets)'}}>
+
+            <div className="border-b" style={{ borderColor: 'var(--brackets)' }}>
               <div className="flex">
                 <button
                   onClick={() => setActiveTab('finiquito')}
@@ -437,7 +514,7 @@ Fecha: ${fecha}
             </div>
 
             {/* Tab Content */}
-            <div className="p-6 rounded-lg border" style={{backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)'}}>
+            <div className="p-6 rounded-lg border" style={{ backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)' }}>
               {activeTab === 'finiquito' ? (
                 <div className="space-y-4">
                   <div>
@@ -451,35 +528,10 @@ Fecha: ${fecha}
                       placeholder="Ej: 10"
                       className="w-full p-3 border rounded-md bg-main-bg dark:bg-main-bg-dark-90 border-gray-300 dark:border-brackets-dark text-main-text dark:text-main-text-dark"
                     />
+                    <p className="text-xs mt-1 text-labels dark:text-labels-dark">
+                      Días que trabajaste pero que aún no te han pagado
+                    </p>
                   </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      id="incluirBonos"
-                      checked={incluirBonos}
-                      onChange={(e) => setIncluirBonos(e.target.checked)}
-                      className="w-4 h-4"
-                    />
-                    <label htmlFor="incluirBonos" className="text-sm text-labels dark:text-labels-dark">
-                      Incluir bonos y comisiones pendientes
-                    </label>
-                  </div>
-
-                  {incluirBonos && (
-                    <div>
-                      <label className="block text-sm font-medium mb-2 text-labels dark:text-labels-dark">
-                        Monto de bonos/comisiones pendientes
-                      </label>
-                      <input
-                        type="number"
-                        value={montoBonos}
-                        onChange={(e) => setMontoBonos(parseFloat(e.target.value) || 0)}
-                        placeholder="Ej: 5000"
-                        className="w-full p-3 border rounded-md bg-main-bg dark:bg-main-bg-dark-90 border-gray-300 dark:border-brackets-dark text-main-text dark:text-main-text-dark"
-                      />
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -496,64 +548,6 @@ Fecha: ${fecha}
                       <option value="reinstalacion">Reinstalación</option>
                     </select>
                   </div>
-                  
-                  {/* Sección de Extras */}
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <h4 className="text-lg font-semibold text-main-text dark:text-main-text-dark">Conceptos Extras</h4>
-                      <button
-                        onClick={() => setExtras([...extras, { id: Date.now(), concepto: '', monto: 0, periodicidad: 'mensual' }])}
-                        className="flex items-center gap-2 px-4 py-2 text-white rounded-lg transition-colors hover:opacity-90 bg-btn dark:bg-btn-dark"
-                      >
-                        <span className="text-sm">+</span>
-                        Agregar Extra
-                      </button>
-                    </div>
-                    
-                    {extras.length > 0 && (
-                      <div className="space-y-3">
-                        {extras.map((extra) => (
-                          <div key={extra.id} className="flex gap-3 items-center">
-                            <input
-                              type="text"
-                              placeholder="Concepto (ej: Vales de despensa)"
-                              value={extra.concepto}
-                              onChange={e => setExtras(extras.map(ex => ex.id === extra.id ? {...ex, concepto: e.target.value} : ex))}
-                              className="flex-1 p-2 border rounded-md bg-main-bg dark:bg-main-bg-dark-90 border-gray-300 dark:border-brackets-dark text-main-text dark:text-main-text-dark"
-                            />
-                            <select
-                              value={extra.periodicidad}
-                              onChange={e => setExtras(extras.map(ex => ex.id === extra.id ? {...ex, periodicidad: e.target.value} : ex))}
-                              className="w-28 p-2 border rounded-md bg-main-bg dark:bg-main-bg-dark-90 border-gray-300 dark:border-brackets-dark text-main-text dark:text-main-text-dark"
-                            >
-                              <option value="mensual">Mensual</option>
-                              <option value="quincenal">Quincenal</option>
-                              <option value="semanal">Semanal</option>
-                              <option value="diario">Diario</option>
-                            </select>
-                            <input
-                              type="number"
-                              placeholder="Monto"
-                              value={extra.monto}
-                              onChange={e => setExtras(extras.map(ex => ex.id === extra.id ? {...ex, monto: Number(e.target.value)} : ex))}
-                              className="w-24 p-2 border rounded-md bg-main-bg dark:bg-main-bg-dark-90 border-gray-300 dark:border-brackets-dark text-main-text dark:text-main-text-dark"
-                            />
-                            <button
-                              onClick={() => setExtras(extras.filter(ex => ex.id !== extra.id))}
-                              className="p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg transition-colors"
-                            >
-                              ×
-                            </button>
-                          </div>
-                        ))}
-                        <div className="mt-3 p-3 rounded-lg bg-card-code dark:bg-card-code-dark">
-                          <p className="text-sm font-medium text-main-text dark:text-main-text-dark">
-                            Total extras diarios: <span className="text-details">${calculos.totalExtrasDiarios?.toFixed(2) || '0.00'}</span>
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
                 </div>
               )}
             </div>
@@ -561,21 +555,27 @@ Fecha: ${fecha}
 
           {/* Right Panel - Summary */}
           <div className="lg:col-span-1">
-            <div className="p-6 rounded-lg border sticky top-8" style={{backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)'}}>
-              <h3 className="text-xl font-semibold mb-6" style={{color: 'var(--main-text)'}}>
+            <div className="p-6 rounded-lg border sticky top-8" style={{ backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)' }}>
+              <h3 className="text-xl font-semibold mb-6" style={{ color: 'var(--main-text)' }}>
                 Resumen de Cálculo
               </h3>
-              
+
               <div className="space-y-4">
                 {activeTab === 'finiquito' ? (
                   <>
                     <div className="flex justify-between">
-                      <span style={{color: 'var(--labels)'}}>Salario diario base:</span>
-                      <span style={{color: 'var(--main-text)'}}>${salarioDiario.toFixed(2)}</span>
+                      <span style={{ color: 'var(--labels)' }}>Salario diario base:</span>
+                      <span style={{ color: 'var(--main-text)' }}>${salarioDiario.toFixed(2)}</span>
                     </div>
+                    {totalExtrasDiarios > 0 && (
+                      <div className="flex justify-between">
+                        <span style={{ color: 'var(--labels)' }}>Salario diario integrado:</span>
+                        <span style={{ color: 'var(--main-text)' }}>${results.salarioDiarioIntegrado?.toFixed(2) || '0.00'}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between">
-                      <span style={{color: 'var(--labels)'}}>Aguinaldo proporcional:</span>
-                      <span style={{color: 'var(--main-text)'}}>${results.aguinaldo?.toFixed(2) || '0.00'}</span>
+                      <span style={{ color: 'var(--labels)' }}>Aguinaldo proporcional:</span>
+                      <span style={{ color: 'var(--main-text)' }}>${results.aguinaldo?.toFixed(2) || '0.00'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-labels dark:text-labels-dark">Vacaciones:</span>
@@ -586,13 +586,15 @@ Fecha: ${fecha}
                       <span className="text-main-text dark:text-main-text-dark">${results.primaVacacional?.toFixed(2) || '0.00'}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-labels dark:text-labels-dark">Días no pagados:</span>
-                      <span className="text-main-text dark:text-main-text-dark">${results.diasNoPagados?.toFixed(2) || '0.00'}</span>
+                      <span className="text-labels dark:text-labels-dark">15 días de ley:</span>
+                      <span className="text-main-text dark:text-main-text-dark">${results.indemnizacion15Dias?.toFixed(2) || '0.00'}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-labels dark:text-labels-dark">Bonos pendientes:</span>
-                      <span className="text-main-text dark:text-main-text-dark">${results.bonosPendientes?.toFixed(2) || '0.00'}</span>
-                    </div>
+                    {diasTrabajadosNoPagados > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-labels dark:text-labels-dark">Días no pagados:</span>
+                        <span className="text-main-text dark:text-main-text-dark">${results.diasNoPagados?.toFixed(2) || '0.00'}</span>
+                      </div>
+                    )}
                     {results.añosAntiguedad >= 15 && (
                       <div className="flex justify-between">
                         <span className="text-labels dark:text-labels-dark">Prima de antigüedad:</span>
@@ -645,14 +647,14 @@ Fecha: ${fecha}
                     )}
                   </>
                 )}
-                
-                <div className="border-t pt-4" style={{borderColor: 'var(--brackets)'}}>
+
+                <div className="border-t pt-4" style={{ borderColor: 'var(--brackets)' }}>
                   {activeTab === 'finiquito' ? (
                     <div className="flex justify-between items-center">
-                      <span className="text-lg font-semibold" style={{color: 'var(--main-text)'}}>
+                      <span className="text-lg font-semibold" style={{ color: 'var(--main-text)' }}>
                         TOTAL A RECIBIR:
                       </span>
-                      <span className="text-2xl font-bold" style={{color: 'var(--subtitle)'}}>
+                      <span className="text-2xl font-bold" style={{ color: 'var(--subtitle)' }}>
                         ${results.total?.toFixed(2) || '0.00'}
                       </span>
                     </div>
@@ -714,11 +716,11 @@ Fecha: ${fecha}
                       <>
                         <div className="p-3 rounded bg-main-bg dark:bg-main-bg-dark-90">
                           <strong className="text-main-text dark:text-main-text-dark">Aguinaldo:</strong>
-                          <p className="text-labels dark:text-labels-dark">({diasAguinaldo} días ÷ 365) × {diasTrabajadosAnio} días × ${salarioDiario.toFixed(2)} = ${results.aguinaldo}</p>
+                          <p className="text-labels dark:text-labels-dark">({diasAguinaldo} días ÷ 365) × {diasTrabajadosAnio} días × ${results.salarioDiarioIntegrado?.toFixed(2) || salarioDiario.toFixed(2)} = ${results.aguinaldo?.toFixed(2) || '0.00'}</p>
                         </div>
                         <div className="p-3 rounded bg-main-bg dark:bg-main-bg-dark-90">
                           <strong className="text-main-text dark:text-main-text-dark">Vacaciones:</strong>
-                          <p className="text-labels dark:text-labels-dark">({diasVacaciones} días ÷ 365) × {results.diasVacacionesTrabajados || 0} días × ${salarioDiario.toFixed(2)} = ${results.vacaciones}</p>
+                          <p className="text-labels dark:text-labels-dark">({diasVacaciones} días ÷ 365) × {results.diasVacacionesTrabajados || 0} días × ${results.salarioDiarioIntegrado?.toFixed(2) || salarioDiario.toFixed(2)} = ${results.vacaciones?.toFixed(2) || '0.00'}</p>
                         </div>
                         <div className="p-3 rounded bg-main-bg dark:bg-main-bg-dark-90">
                           <strong className="text-main-text dark:text-main-text-dark">Prima Vacacional:</strong>
@@ -727,7 +729,7 @@ Fecha: ${fecha}
                         {diasTrabajadosNoPagados > 0 && (
                           <div className="p-3 rounded bg-main-bg dark:bg-main-bg-dark-90">
                             <strong className="text-main-text dark:text-main-text-dark">Días No Pagados:</strong>
-                            <p className="text-labels dark:text-labels-dark">{diasTrabajadosNoPagados} días × ${salarioDiario.toFixed(2)} = ${results.diasNoPagados}</p>
+                            <p className="text-labels dark:text-labels-dark">{diasTrabajadosNoPagados} días × ${results.salarioDiarioIntegrado?.toFixed(2) || salarioDiario.toFixed(2)} = ${results.diasNoPagados?.toFixed(2) || '0.00'}</p>
                           </div>
                         )}
                         {results.añosAntiguedad >= 15 && (
@@ -746,11 +748,11 @@ Fecha: ${fecha}
                         </div>
                         <div className="p-3 rounded bg-main-bg dark:bg-main-bg-dark-90">
                           <strong className="text-main-text dark:text-main-text-dark">Aguinaldo:</strong>
-                          <p className="text-labels dark:text-labels-dark">({diasAguinaldo} ÷ 365) × {diasTrabajadosAnio} × ${salarioDiario.toFixed(2)} = ${results.aguinaldo?.toFixed(2) || '0.00'}</p>
+                          <p className="text-labels dark:text-labels-dark">({diasAguinaldo} ÷ 365) × {diasTrabajadosAnio} × ${results.salarioDiarioIntegrado?.toFixed(2) || salarioDiario.toFixed(2)} = ${results.aguinaldo?.toFixed(2) || '0.00'}</p>
                         </div>
                         <div className="p-3 rounded bg-main-bg dark:bg-main-bg-dark-90">
                           <strong className="text-main-text dark:text-main-text-dark">Vacaciones:</strong>
-                          <p className="text-labels dark:text-labels-dark">({diasVacaciones} ÷ 365) × {diasVacacionesTrabajados} × ${salarioDiario.toFixed(2)} = ${results.vacaciones?.toFixed(2) || '0.00'}</p>
+                          <p className="text-labels dark:text-labels-dark">({diasVacaciones} ÷ 365) × {diasVacacionesTrabajados} × ${results.salarioDiarioIntegrado?.toFixed(2) || salarioDiario.toFixed(2)} = ${results.vacaciones?.toFixed(2) || '0.00'}</p>
                         </div>
                         <div className="p-3 rounded bg-main-bg dark:bg-main-bg-dark-90">
                           <strong className="text-main-text dark:text-main-text-dark">Prima Vacacional:</strong>
