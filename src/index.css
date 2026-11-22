@@ -24,53 +24,102 @@
 }
 
 :root {
-  --main-bg: #FAFAFA;
-  --main-bg-90: #EFEFEF;
-  --main-text: #333333;
-  --gray: #707070;
-  --details: #5784BA;
-  --main-title: #4A74A5;
-  --subtitle: #119897;
-  --btn: #4A74A5;
+  /* Stitch LegalTech & Fintech Palette - Light Mode */
+  --main-bg: #F8FAFC;
+  --main-bg-90: #F1F5F9;
+  --section-light: #FFFFFF;
+  --section-light-90: #FFFFFF;
+  --card-code: #F1F5F9;
+  --hover-card: #E2E8F0;
+
+  --main-text: #0F172A;
+  --labels: #475569;
+  --gray: #64748B;
+  --muted: #94A3B8;
+
+  --main-title: #1E3A8A;
+  --details: #1E3A8A;
+  --btn: #1E3A8A;
+  --btn-hover: #172554;
   --btn-text: #FFFFFF;
-  --brackets: #666666;
-  --hover: #3A5C8A;
-  --labels: rgba(0, 0, 0, 0.6);
-  --shadow: rgba(0, 0, 0, 0.1);
-  --card-code: #F6F2E6;
-  --hover-card: #ECE6D4;
-  --modal-bg: rgba(255, 255, 255, 0.4);
-  --section-light: #F9F2E8;
-  --section-light-90: #F6F2E6;
+
+  --subtitle: #0D9488;
+  --teal-dark: #0F766E;
+  --teal-bg: #F0FDF4;
+  --teal-border: #99F6E4;
+  --teal-pill: #CCFBF1;
+
+  --blue-bg: #EFF6FF;
+  --blue-border: #DBEAFE;
+  --blue-text: #1E40AF;
+
+  --amber-bg: #FFFBEB;
+  --amber-border: #FDE68A;
+  --amber-accent: #F59E0B;
+  --amber-text: #B45309;
+
+  --brackets: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --hover: #172554;
+  --shadow: rgba(15, 23, 42, 0.05);
+  --modal-bg: rgba(255, 255, 255, 0.7);
 }
 
 .dark {
-  --main-bg: #181C21;
-  --main-bg-90: #12171B;
-  --main-text: #D6D6D6;
-  --gray: #B0B0B0;
-  --main-title: #8DABD4;
-  --subtitle: #FDE047;
-  --btn: #7189A1;
-  --btn-text: #EFEFEF;
-  --brackets: #E8E8E8;
-  --hover: #637B91;
-  --labels: rgba(255, 255, 255, 0.7);
-  --shadow: rgba(240, 240, 240, 0.1);
-  --card-code: #4E565D;
-  --hover-card: #3D454B;
-  --modal-bg: rgba(0, 0, 0, 0.7);
-  --section-light: #2B3A4E;
-  --section-light-90: #1F2A3B;
+  /* Stitch LegalTech & Fintech Palette - Dark Mode */
+  --main-bg: #0B1120;
+  --main-bg-90: #1E293B;
+  --section-light: #111827;
+  --section-light-90: #111827;
+  --card-code: #1E293B;
+  --hover-card: #334155;
+
+  --main-text: #F8FAFC;
+  --labels: #CBD5E1;
+  --gray: #94A3B8;
+  --muted: #64748B;
+
+  --main-title: #93C5FD;
+  --details: #60A5FA;
+  --btn: #2563EB;
+  --btn-hover: #1D4ED8;
+  --btn-text: #FFFFFF;
+
+  --subtitle: #2DD4BF;
+  --teal-dark: #5EEAD4;
+  --teal-bg: rgba(13, 148, 136, 0.15);
+  --teal-border: rgba(45, 212, 191, 0.35);
+  --teal-pill: rgba(13, 148, 136, 0.25);
+
+  --blue-bg: rgba(30, 58, 138, 0.25);
+  --blue-border: rgba(96, 165, 250, 0.3);
+  --blue-text: #93C5FD;
+
+  --amber-bg: rgba(180, 83, 9, 0.18);
+  --amber-border: rgba(245, 158, 11, 0.4);
+  --amber-accent: #F59E0B;
+  --amber-text: #FCD34D;
+
+  --brackets: #1E293B;
+  --border-strong: #334155;
+  --hover: #1D4ED8;
+  --shadow: rgba(0, 0, 0, 0.3);
+  --modal-bg: rgba(15, 23, 42, 0.8);
 }
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+  background-color: var(--main-bg);
+  color: var(--main-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
 code {

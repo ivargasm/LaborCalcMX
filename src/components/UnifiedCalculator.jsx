@@ -1,5 +1,22 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Download, AlertTriangle, CheckCircle2, Info, Scale } from 'lucide-react';
+import {
+  ArrowLeft,
+  Download,
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Scale,
+  Clock,
+  ShieldCheck,
+  Briefcase,
+  FileText,
+  UserX,
+  RefreshCw,
+  Plus,
+  Trash2,
+  Calculator,
+  Zap
+} from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
   useCalculos,
@@ -8,10 +25,18 @@ import {
 } from '../hooks/useCalculos';
 import ThemeButton from './ThemeButton';
 
+const formatMXN = (value) => {
+  const num = Number(value) || 0;
+  return num.toLocaleString('es-MX', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+};
+
 const CAUSALES_ART_51 = [
   {
     id: 'cambio_unilateral',
-    titulo: 'Cambio unilateral de área, puesto, funciones o condiciones para presionarte a renunciar',
+    titulo: 'Cambio unilateral de área, puesto, funciones o condiciones para presionarme a renunciar',
     fundamento: 'Art. 51 fracc. II, IX y X, en relación con Arts. 25, 31, 56 y 134 fracc. IV LFT',
     resumen:
       'El patrón modifica sin tu acuerdo tu puesto, área, categoría, funciones contratadas, horario o lugar de trabajo afectando tus condiciones laborales o tu dignidad.'
@@ -76,10 +101,64 @@ const SUPUESTOS_ART_49 = [
   'VI. Personas trabajadoras en plataformas digitales (salvo violación a derechos colectivos).'
 ];
 
+const SITUACIONES = [
+  {
+    key: 'finiquito',
+    tab: 'finiquito',
+    accion: 'despido_ordinario',
+    titulo: 'Voy a renunciar',
+    badge: 'Finiquito ordinario (Arts. 76-87 LFT)',
+    descripcion:
+      'Prestaciones devengadas y proporcionales (aguinaldo, vacaciones, prima vacacional y días trabajados).',
+    footer: 'Sin indemnización constitucional',
+    icon: FileText
+  },
+  {
+    key: 'despido_ordinario',
+    tab: 'indemnizacion',
+    accion: 'despido_ordinario',
+    titulo: 'Me despidieron',
+    badge: 'Indemnización (Art. 48 LFT)',
+    descripcion:
+      'Despido injustificado con 90 días de salario integrado (SDI), prima de antigüedad y finiquito (más comparativa de 45 días en Conciliación).',
+    footer: 'Incluye 3 meses de salario integrado',
+    icon: UserX
+  },
+  {
+    key: 'rescision_patron',
+    tab: 'indemnizacion',
+    accion: 'rescision_patron',
+    titulo: 'Me presionan / Cambiaron puesto',
+    badge: 'Rescisión (Arts. 51 y 52 LFT - Causa patronal)',
+    descripcion:
+      'Falta grave del patrón: 90 días constitucionales + 20 días de salario integrado por cada año de servicios + prima de antigüedad + finiquito.',
+    footer: 'Máxima protección legal laboral',
+    icon: ShieldCheck
+  },
+  {
+    key: 'negativa_reinstalacion',
+    tab: 'indemnizacion',
+    accion: 'negativa_reinstalacion',
+    titulo: 'Negativa de reinstalación',
+    badge: 'Arts. 49, 50 y 947 LFT',
+    descripcion:
+      'El patrón se exime o niega a reinstalar al trabajador despedido en los supuestos del Art. 49 LFT.',
+    footer: '20 días por año + indemnización completa',
+    icon: RefreshCw
+  }
+];
+
 const UnifiedCalculator = () => {
-  const { setCurrentStep } = useStore();
-  const [activeTab, setActiveTab] = useState('finiquito');
+  const { setCurrentStep, initialScenario } = useStore();
+  const [activeTab, setActiveTab] = useState(
+    initialScenario && initialScenario !== 'finiquito' ? 'indemnizacion' : 'finiquito'
+  );
+
+  // Salario y periodicidad para facilitar la captura al trabajador
+  const [montoSalarioInput, setMontoSalarioInput] = useState(0);
+  const [periodicidadSalario, setPeriodicidadSalario] = useState('diario');
   const [salarioDiario, setSalarioDiario] = useState(0);
+
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
   const [diasAguinaldo, setDiasAguinaldo] = useState(15);
@@ -89,7 +168,9 @@ const UnifiedCalculator = () => {
 
   // Supuesto en la pestaña Indemnización:
   // 'despido_ordinario' | 'negativa_reinstalacion' | 'rescision_patron'
-  const [tipoAccion, setTipoAccion] = useState('despido_ordinario');
+  const [tipoAccion, setTipoAccion] = useState(
+    initialScenario && initialScenario !== 'finiquito' ? initialScenario : 'despido_ordinario'
+  );
 
   // Estados para Rescisión Imputable al Patrón (Arts. 51 y 52 LFT)
   const [causalArt51, setCausalArt51] = useState('cambio_unilateral');
@@ -105,6 +186,21 @@ const UnifiedCalculator = () => {
   const [diasTrabajadosAnio, setDiasTrabajadosAnio] = useState(0);
   const [diasVacacionesTrabajados, setDiasVacacionesTrabajados] = useState(0);
   const [aniosCompletos, setAniosCompletos] = useState(0);
+  const [mesesAdicionales, setMesesAdicionales] = useState(0);
+
+  // Convertir monto ingresado según periodicidad a Salario Diario Base (Art. 82 LFT)
+  useEffect(() => {
+    const divisor =
+      periodicidadSalario === 'mensual'
+        ? 30
+        : periodicidadSalario === 'quincenal'
+          ? 15
+          : periodicidadSalario === 'semanal'
+            ? 7
+            : 1;
+    const calculado = (Number(montoSalarioInput) || 0) / divisor;
+    setSalarioDiario(Number(calculado.toFixed(4)));
+  }, [montoSalarioInput, periodicidadSalario]);
 
   useEffect(() => {
     const entrada = parseLocalDate(fechaInicio);
@@ -115,6 +211,7 @@ const UnifiedCalculator = () => {
       setDiasTrabajadosAnio(0);
       setDiasVacacionesTrabajados(0);
       setAniosCompletos(0);
+      setMesesAdicionales(0);
       return;
     }
 
@@ -151,6 +248,7 @@ const UnifiedCalculator = () => {
 
     const diasEnAnioServicio = Math.max(0, Math.round((salida - ultimoAniversario) / msPorDia));
     setDiasVacacionesTrabajados(diasEnAnioServicio);
+    setMesesAdicionales(Math.floor(diasEnAnioServicio / 30));
 
     // Días trabajados en el año calendario en curso para aguinaldo (Art. 87 LFT)
     const inicioAnio = new Date(salida.getFullYear(), 0, 1);
@@ -187,17 +285,53 @@ const UnifiedCalculator = () => {
     tipoAccion
   });
 
+  const situacionActivaKey = activeTab === 'finiquito' ? 'finiquito' : tipoAccion;
+
+  const seleccionarSituacion = (sit) => {
+    setActiveTab(sit.tab);
+    if (sit.tab === 'indemnizacion') {
+      setTipoAccion(sit.accion);
+    }
+  };
+
   const causalSeleccionadaObj =
     CAUSALES_ART_51.find((c) => c.id === causalArt51) || CAUSALES_ART_51[0];
 
   const plazoExcedidoArt52 = diasDesdeFalta > 30 && !esFaltaContinua;
+
+  // Cálculo de porcentajes para la barra de composición de liquidación
+  const totalReferencia =
+    activeTab === 'finiquito'
+      ? results.totalFiniquito
+      : tipoAccion === 'despido_ordinario'
+        ? results.totalConstitucional90
+        : results.totalIndemnizacionCompleta;
+
+  const montoFiniquitoBarra = results.subtotalDevengado;
+  const montoPrimaBarra =
+    activeTab === 'finiquito' ? results.primaAntiguedadFiniquito : results.primaAntiguedad;
+  const montoIndemnizacionBarra =
+    activeTab === 'finiquito'
+      ? 0
+      : tipoAccion === 'despido_ordinario'
+        ? results.indemnizacion90
+        : results.indemnizacion90 + results.indemnizacion20DiasPorAnio;
+
+  const pctFiniquito =
+    totalReferencia > 0 ? Math.round((montoFiniquitoBarra / totalReferencia) * 100) : 100;
+  const pctPrima =
+    totalReferencia > 0 ? Math.round((montoPrimaBarra / totalReferencia) * 100) : 0;
+  const pctIndemnizacion =
+    totalReferencia > 0 ? Math.max(0, 100 - pctFiniquito - pctPrima) : 0;
+
+  const subtotalIndemnizaciones = montoPrimaBarra + montoIndemnizacionBarra;
 
   const descargarReporte = () => {
     const fecha = new Date().toLocaleDateString('es-MX');
     const añosDeAntigüedad = results.añosAntiguedad.toFixed(2);
 
     const nombreSupuesto =
-      tipoAccion === 'despido_ordinario'
+       tipoAccion === 'despido_ordinario'
         ? 'DESPIDO INJUSTIFICADO ORDINARIO (ART. 48 LFT)'
         : tipoAccion === 'negativa_reinstalacion'
           ? 'NEGATIVA DE REINSTALACIÓN (ARTS. 49, 50 Y 947 LFT)'
@@ -336,7 +470,7 @@ ${extras
 `
     : ''
 }= Salario Diario Integrado (SDI): $${results.salarioDiarioIntegrado.toFixed(2)}
-Salario mínimo general vigente: $${salarioMinimo.toFixed(2)}
+Salario mínimo vigente: $${salarioMinimo.toFixed(2)}
 Salario base para Prima de Antigüedad (tope 2 SM = $${results.topePrimaAntiguedad.toFixed(2)}): $${results.salarioBasePrimaAntiguedad.toFixed(2)}
 ${
   tipoAccion === 'rescision_patron'
@@ -346,7 +480,7 @@ ${'-'.repeat(30)}
 Causal seleccionada: ${causalSeleccionadaObj.titulo}
 Fundamento: ${causalSeleccionadaObj.fundamento}
 ${
-  causalArt51 === 'otros_fracc_x' && descripcionOtros.trim()
+  descripcionOtros.trim()
     ? `Descripción del caso proporcionada por el usuario: "${descripcionOtros.trim()}"\n`
     : ''
 }Plazo reportado desde la falta (Art. 52 LFT): ${
@@ -419,1166 +553,1542 @@ ${
   };
 
   return (
-    <div style={{ backgroundColor: 'var(--main-bg)' }}>
-      {/* Header */}
-      <div className="border-b" style={{ borderColor: 'var(--brackets)' }}>
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => setCurrentStep('welcome')}
-                className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors hover:opacity-90"
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--main-bg)' }}>
+      {/* Top Navbar (Stitch Style) */}
+      <header
+        className="border-b sticky top-0 z-20 backdrop-blur-md"
+        style={{
+          backgroundColor: 'var(--section-light)',
+          borderColor: 'var(--brackets)',
+          boxShadow: '0 1px 2px 0 var(--shadow)'
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setCurrentStep('welcome')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors hover:opacity-90 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--main-bg-90)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--main-text)'
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Inicio
+            </button>
+
+            <div className="flex items-center gap-2.5">
+              <div
+                className="p-2 rounded-lg flex items-center justify-center"
                 style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
               >
-                <ArrowLeft className="h-4 w-4" />
-                Inicio
-              </button>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded" style={{ backgroundColor: 'var(--details)' }}></div>
-                <span className="text-lg font-semibold" style={{ color: 'var(--main-title)' }}>
-                  Calculadora de Finiquito e Indemnización (LFT)
-                </span>
+                <Scale className="h-4 w-4" />
               </div>
+              <span
+                className="text-lg font-extrabold tracking-tight"
+                style={{ color: 'var(--main-text)' }}
+              >
+                LaborCalcMX
+              </span>
+              <span
+                className="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full border"
+                style={{
+                  backgroundColor: 'var(--blue-bg)',
+                  borderColor: 'var(--blue-border)',
+                  color: 'var(--blue-text)'
+                }}
+              >
+                Calculadora Laboral LFT 2026
+              </span>
             </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span
+              className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border"
+              style={{
+                backgroundColor: 'var(--teal-bg)',
+                borderColor: 'var(--teal-border)',
+                color: 'var(--teal-dark)'
+              }}
+            >
+              <span className="h-2 w-2 rounded-full bg-teal-500"></span>
+              LFT Actualizada 2026
+            </span>
             <ThemeButton />
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* Title */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--main-title)' }}>
-            Calculadora Laboral Unificada
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        {/* Hero Title */}
+        <div className="mb-8 max-w-3xl">
+          <h1
+            className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2 leading-tight"
+            style={{ color: 'var(--main-text)' }}
+          >
+            Cálculo Integral de Finiquito e Indemnización Laboral
           </h1>
-          <p style={{ color: 'var(--gray)' }}>
-            Cálculos apegados a la Ley Federal del Trabajo vigente (Arts. 48–52, 76–89, 162, 485 y 486).
+          <p className="text-sm sm:text-base" style={{ color: 'var(--labels)' }}>
+            Estimación legal fundamentada en la Ley Federal del Trabajo (LFT 2026), salarios mínimos
+            vigentes y criterios jurisprudenciales de la SCJN.
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left Panel - Form */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Datos Iniciales */}
-            <div
-              className="p-6 rounded-lg border"
-              style={{ backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)' }}
-            >
-              <h2 className="text-xl font-semibold mb-6" style={{ color: 'var(--main-text)' }}>
-                Datos Iniciales del Trabajador
-              </h2>
-
-              {/* Primera fila */}
-              <div className="grid md:grid-cols-3 gap-4 mb-6">
-                <div>
-                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
-                    Salario diario base (MXN)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={salarioDiario === 0 ? '' : salarioDiario}
-                    onChange={(e) => setSalarioDiario(parseFloat(e.target.value) || 0)}
-                    placeholder="Ej: 500.00"
-                    className="w-full p-3 border rounded-md"
-                    style={{
-                      backgroundColor: 'var(--main-bg-90)',
-                      borderColor: 'var(--brackets)',
-                      color: 'var(--main-text)'
-                    }}
-                  />
-                  <p className="text-xs mt-1" style={{ color: 'var(--labels)' }}>
-                    Cuota diaria sin integrar (Art. 82 LFT)
-                  </p>
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
+          {/* LEFT COLUMN (7 cols on lg) */}
+          <div className="lg:col-span-7 space-y-8">
+            {/* PASO 1: ¿Cuál es tu situación actual? */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center"
+                    style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                  >
+                    1
+                  </span>
+                  <h2 className="text-lg font-bold" style={{ color: 'var(--main-text)' }}>
+                    ¿Cuál es tu situación actual?
+                  </h2>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
-                    Fecha de ingreso
-                  </label>
-                  <input
-                    type="date"
-                    value={fechaInicio}
-                    onChange={(e) => setFechaInicio(e.target.value)}
-                    className="w-full p-3 border rounded-md"
-                    style={{
-                      backgroundColor: 'var(--main-bg-90)',
-                      borderColor: 'var(--brackets)',
-                      color: 'var(--main-text)'
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
-                    Fecha de salida / baja
-                  </label>
-                  <input
-                    type="date"
-                    value={fechaFin}
-                    onChange={(e) => setFechaFin(e.target.value)}
-                    className="w-full p-3 border rounded-md"
-                    style={{
-                      backgroundColor: 'var(--main-bg-90)',
-                      borderColor: 'var(--brackets)',
-                      color: 'var(--main-text)'
-                    }}
-                  />
-                </div>
+                <span className="text-xs font-medium" style={{ color: 'var(--gray)' }}>
+                  Selecciona el escenario aplicable
+                </span>
               </div>
 
-              {/* Segunda fila */}
-              <div className="grid md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
-                    Días de aguinaldo (Art. 87)
-                  </label>
-                  <input
-                    type="number"
-                    min="15"
-                    value={diasAguinaldo}
-                    onChange={(e) => setDiasAguinaldo(parseInt(e.target.value, 10) || 15)}
-                    className="w-full p-3 border rounded-md"
+              <div className="grid sm:grid-cols-2 gap-4">
+                {SITUACIONES.map((sit) => {
+                  const isSelected = situacionActivaKey === sit.key;
+                  const IconComp = sit.icon;
+                  return (
+                    <button
+                      key={sit.key}
+                      type="button"
+                      onClick={() => seleccionarSituacion(sit)}
+                      className="text-left p-5 rounded-2xl border transition-all flex flex-col justify-between gap-3 cursor-pointer"
+                      style={{
+                        backgroundColor: isSelected ? 'var(--blue-bg)' : 'var(--section-light)',
+                        borderColor: isSelected ? 'var(--btn)' : 'var(--brackets)',
+                        borderWidth: isSelected ? '2px' : '1px',
+                        boxShadow: isSelected
+                          ? '0 4px 12px -2px var(--shadow)'
+                          : '0 1px 3px 0 var(--shadow)'
+                      }}
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className="text-base font-bold"
+                            style={{ color: 'var(--main-text)' }}
+                          >
+                            {sit.titulo}
+                          </span>
+                          <span
+                            className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 border"
+                            style={{
+                              backgroundColor: isSelected ? 'var(--btn)' : 'transparent',
+                              borderColor: isSelected ? 'var(--btn)' : 'var(--border-strong)',
+                              color: '#FFFFFF'
+                            }}
+                          >
+                            {isSelected && <CheckCircle2 className="h-3.5 w-3.5" />}
+                          </span>
+                        </div>
+
+                        <div>
+                          <span
+                            className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border"
+                            style={{
+                              backgroundColor: isSelected
+                                ? 'var(--section-light)'
+                                : 'var(--blue-bg)',
+                              borderColor: 'var(--blue-border)',
+                              color: 'var(--blue-text)'
+                            }}
+                          >
+                            {sit.badge}
+                          </span>
+                        </div>
+
+                        <p className="text-xs leading-relaxed" style={{ color: 'var(--labels)' }}>
+                          {sit.descripcion}
+                        </p>
+                      </div>
+
+                      <div
+                        className="pt-2 border-t flex items-center gap-1.5 text-[11px] font-semibold"
+                        style={{
+                          borderColor: 'var(--brackets)',
+                          color: isSelected ? 'var(--blue-text)' : 'var(--gray)'
+                        }}
+                      >
+                        <IconComp className="h-3.5 w-3.5 shrink-0" />
+                        <span>{sit.footer}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* TARJETA CONTEXTUAL DEL SUPUESTO SELECCIONADO */}
+              {situacionActivaKey === 'rescision_patron' && (
+                <div
+                  className="p-6 rounded-2xl border space-y-5"
+                  style={{
+                    backgroundColor: 'var(--section-light)',
+                    borderColor: 'var(--border-strong)',
+                    boxShadow: '0 4px 6px -1px var(--shadow)'
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--brackets)' }}>
+                    <div className="flex items-center gap-2.5">
+                      <ShieldCheck className="h-5 w-5 shrink-0" style={{ color: 'var(--main-title)' }} />
+                      <h3 className="text-base font-bold" style={{ color: 'var(--main-text)' }}>
+                        Validador de Rescisión por Causa Imputable al Patrón (Arts. 51 y 52 LFT)
+                      </h3>
+                    </div>
+                    <span
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-full border shrink-0"
+                      style={{
+                        backgroundColor: 'var(--blue-bg)',
+                        borderColor: 'var(--blue-border)',
+                        color: 'var(--blue-text)'
+                      }}
+                    >
+                      Art. 51 LFT
+                    </span>
+                  </div>
+
+                  {/* Selector de causal */}
+                  <div>
+                    <label
+                      className="block text-xs font-bold uppercase tracking-wider mb-2"
+                      style={{ color: 'var(--labels)' }}
+                    >
+                      ¿Qué situación estás viviendo?
+                    </label>
+                    <select
+                      value={causalArt51}
+                      onChange={(e) => setCausalArt51(e.target.value)}
+                      className="w-full p-3 border rounded-lg text-sm font-medium"
+                      style={{
+                        backgroundColor: 'var(--main-bg)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--main-text)'
+                      }}
+                    >
+                      {CAUSALES_ART_51.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.titulo} ({c.fundamento})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Panel azul de verificación legal */}
+                  <div
+                    className="p-4 rounded-xl border space-y-2"
                     style={{
-                      backgroundColor: 'var(--main-bg-90)',
-                      borderColor: 'var(--brackets)',
-                      color: 'var(--main-text)'
+                      backgroundColor: 'var(--blue-bg)',
+                      borderColor: 'var(--blue-border)'
                     }}
-                  />
-                  <p className="text-xs mt-1" style={{ color: 'var(--labels)' }}>
-                    Mínimo legal: 15 días por año
-                  </p>
+                  >
+                    <div className="flex items-center gap-2">
+                      <Info className="h-4 w-4 shrink-0" style={{ color: 'var(--blue-text)' }} />
+                      <span className="text-xs font-bold" style={{ color: 'var(--blue-text)' }}>
+                        Puntos clave de verificación legal ({causalSeleccionadaObj.fundamento})
+                      </span>
+                    </div>
+
+                    {causalArt51 === 'cambio_unilateral' ? (
+                      <ul
+                        className="text-xs list-disc pl-5 space-y-1.5"
+                        style={{ color: 'var(--main-text)' }}
+                      >
+                        <li>
+                          <strong>Contrato individual (Arts. 25 fracc. III, 31 y 134 fracc. IV LFT):</strong>{' '}
+                          Revisar funciones y adscripción pactadas originalmente.
+                        </li>
+                        <li>
+                          <strong>Afectación a categoría o dignidad (Jurisprudencia SCJN):</strong>{' '}
+                          Evaluar si el cambio implica menoscabo salarial, jerárquico, de jornada o moral para forzarte a renunciar.
+                        </li>
+                        <li>
+                          <strong>Falta de justificación operativa:</strong> Confirmar ausencia de causa técnica u organizacional real que justifique el cambio unilateral.
+                        </li>
+                        <li>
+                          <strong>Precaución procesal (Art. 47 fracc. X LFT):</strong> No acumular más de 3 faltas injustificadas en 30 días antes de recibir asesoría legal.
+                        </li>
+                      </ul>
+                    ) : (
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--main-text)' }}>
+                        {causalSeleccionadaObj.resumen} Para que proceda la rescisión sin responsabilidad para el trabajador, la falta debe ser grave, imputable al patrón o sus representantes y acreditable mediante pruebas.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Alerta ámbar: Sujeto a validación jurídica + campo de descripción */}
+                  <div
+                    className="p-4 rounded-xl border-l-4 space-y-3"
+                    style={{
+                      backgroundColor: 'var(--amber-bg)',
+                      borderColor: 'var(--amber-border)',
+                      borderLeftColor: 'var(--amber-accent)'
+                    }}
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle
+                        className="h-4 w-4 shrink-0 mt-0.5"
+                        style={{ color: 'var(--amber-text)' }}
+                      />
+                      <div className="text-xs space-y-1" style={{ color: 'var(--main-text)' }}>
+                        <p className="font-bold" style={{ color: 'var(--amber-text)' }}>
+                          Resultados sujetos a validación jurídica (PROFEDET / Abogado laboralista)
+                        </p>
+                        <p style={{ color: 'var(--labels)' }}>
+                          {causalArt51 === 'otros_fracc_x'
+                            ? 'Seleccionaste "Otros (Art. 51 fracc. X LFT)". La autoridad evaluará que la falta tenga gravedad equivalente a las demás fracciones, que cuentes con pruebas y que estés dentro de los 30 días.'
+                            : 'El monto calculado contempla la indemnización máxima del Art. 50 LFT. Antes de separarte del trabajo, valida tus pruebas con un especialista.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <textarea
+                      rows={2}
+                      value={descripcionOtros}
+                      onChange={(e) => setDescripcionOtros(e.target.value)}
+                      placeholder="Describe brevemente tu situación para incluirla en tu reporte (opcional)..."
+                      className="w-full p-2.5 border rounded-lg text-xs"
+                      style={{
+                        backgroundColor: 'var(--section-light)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--main-text)'
+                      }}
+                    />
+                  </div>
+
+                  {/* Verificador de vigencia legal (Art. 52 LFT) */}
+                  <div className="pt-2 border-t space-y-2.5" style={{ borderColor: 'var(--brackets)' }}>
+                    <span
+                      className="block text-xs font-bold"
+                      style={{ color: 'var(--main-text)' }}
+                    >
+                      Verificador de vigencia legal (Art. 52 y 517 fracc. II LFT)
+                    </span>
+
+                    <div className="grid sm:grid-cols-3 gap-3 items-center">
+                      <div
+                        className="flex items-center justify-between gap-2 p-2.5 rounded-lg border"
+                        style={{
+                          backgroundColor: 'var(--main-bg)',
+                          borderColor: 'var(--brackets)'
+                        }}
+                      >
+                        <span className="text-xs" style={{ color: 'var(--labels)' }}>
+                          Días desde el hecho:
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={esFaltaContinua}
+                          value={diasDesdeFalta === 0 ? '' : diasDesdeFalta}
+                          placeholder="0"
+                          onChange={(e) => setDiasDesdeFalta(parseInt(e.target.value, 10) || 0)}
+                          className="w-16 p-1 text-center font-bold border rounded text-xs tabular-nums"
+                          style={{
+                            backgroundColor: 'var(--section-light)',
+                            borderColor: 'var(--border-strong)',
+                            color: 'var(--main-text)',
+                            opacity: esFaltaContinua ? 0.5 : 1
+                          }}
+                        />
+                      </div>
+
+                      <label
+                        className="flex items-center justify-between gap-2 p-2.5 rounded-lg border cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--main-bg)',
+                          borderColor: 'var(--brackets)'
+                        }}
+                      >
+                        <span className="text-xs leading-tight" style={{ color: 'var(--labels)' }}>
+                          Es situación continua que sigue ocurriendo hoy
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={esFaltaContinua}
+                          onChange={(e) => setEsFaltaContinua(e.target.checked)}
+                          className="h-4 w-4 accent-blue-800 shrink-0"
+                        />
+                      </label>
+
+                      {plazoExcedidoArt52 ? (
+                        <div
+                          className="p-2.5 rounded-lg border flex items-center gap-2 text-xs font-semibold"
+                          style={{
+                            backgroundColor: 'var(--amber-bg)',
+                            borderColor: 'var(--amber-accent)',
+                            color: 'var(--amber-text)'
+                          }}
+                        >
+                          <AlertTriangle className="h-4 w-4 shrink-0" />
+                          <span>Excede 30 días (Art. 52 LFT)</span>
+                        </div>
+                      ) : (
+                        <div
+                          className="p-2.5 rounded-lg border flex items-center gap-2 text-xs font-semibold"
+                          style={{
+                            backgroundColor: 'var(--teal-bg)',
+                            borderColor: 'var(--teal-border)',
+                            color: 'var(--teal-dark)'
+                          }}
+                        >
+                          <span className="h-2 w-2 rounded-full bg-teal-500 shrink-0"></span>
+                          <span>Dentro del plazo legal de 30 días</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
-                    Días de vacaciones (Art. 76)
-                  </label>
-                  <input
-                    type="number"
-                    min="12"
-                    value={diasVacaciones}
-                    onChange={(e) => setDiasVacaciones(parseInt(e.target.value, 10) || 12)}
-                    className="w-full p-3 border rounded-md"
-                    style={{
-                      backgroundColor: 'var(--main-bg-90)',
-                      borderColor: 'var(--brackets)',
-                      color: 'var(--main-text)'
-                    }}
-                  />
-                  <p className="text-xs mt-1" style={{ color: 'var(--labels)' }}>
-                    Año {aniosCompletos + 1} de servicios (editable si tienes prestación superior)
-                  </p>
+              )}
+
+              {situacionActivaKey === 'despido_ordinario' && (
+                <div
+                  className="p-4 rounded-xl border flex items-start gap-3"
+                  style={{
+                    backgroundColor: 'var(--blue-bg)',
+                    borderColor: 'var(--blue-border)'
+                  }}
+                >
+                  <Scale className="h-5 w-5 shrink-0 mt-0.5" style={{ color: 'var(--blue-text)' }} />
+                  <div className="text-xs space-y-1" style={{ color: 'var(--main-text)' }}>
+                    <p className="font-bold" style={{ color: 'var(--blue-text)' }}>
+                      Despido Injustificado Ordinario (Art. 48 LFT)
+                    </p>
+                    <p>
+                      Por ley te corresponden <strong>90 días de Salario Diario Integrado (SDI)</strong> +{' '}
+                      <strong>Prima de Antigüedad (12 días por año)</strong> + <strong>Finiquito devengado</strong>. En el Centro de Conciliación es frecuente negociar acuerdos rápidos a partir de <strong>45 días de SDI</strong>; en el recibo derecho verás ambos totales.
+                    </p>
+                    <p style={{ color: 'var(--labels)' }}>
+                      * Nota: Los 20 días por año no aplican en despido ordinario; solo proceden en negativa de reinstalación (Arts. 49 y 50) o rescisión imputable al patrón (Art. 51).
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
-                    Salario mínimo vigente (2026)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={salarioMinimo}
-                    onChange={(e) => setSalarioMinimo(parseFloat(e.target.value) || 315.04)}
-                    className="w-full p-3 border rounded-md"
+              )}
+
+              {situacionActivaKey === 'negativa_reinstalacion' && (
+                <div
+                  className="p-4 rounded-xl border space-y-2"
+                  style={{
+                    backgroundColor: 'var(--blue-bg)',
+                    borderColor: 'var(--blue-border)'
+                  }}
+                >
+                  <div className="flex items-center gap-2">
+                    <RefreshCw className="h-4 w-4 shrink-0" style={{ color: 'var(--blue-text)' }} />
+                    <span className="text-xs font-bold" style={{ color: 'var(--blue-text)' }}>
+                      Supuestos en que el patrón puede eximirse de reinstalar pagando 20 días por año (Art. 49 LFT):
+                    </span>
+                  </div>
+                  <ul className="text-xs list-disc pl-5 space-y-1" style={{ color: 'var(--main-text)' }}>
+                    {SUPUESTOS_ART_49.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+
+            {/* PASO 2: Datos de la Relación Laboral */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center"
+                    style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                  >
+                    2
+                  </span>
+                  <h2 className="text-lg font-bold" style={{ color: 'var(--main-text)' }}>
+                    Datos de la Relación Laboral
+                  </h2>
+                </div>
+                <span className="text-xs font-semibold" style={{ color: 'var(--subtitle)' }}>
+                  Salarios verificados LFT
+                </span>
+              </div>
+
+              <div
+                className="p-6 rounded-2xl border space-y-6"
+                style={{
+                  backgroundColor: 'var(--section-light)',
+                  borderColor: 'var(--brackets)',
+                  boxShadow: '0 1px 3px 0 var(--shadow)'
+                }}
+              >
+                {/* Salario Ordinario + Periodicidad */}
+                <div className="space-y-2">
+                  <div className="grid sm:grid-cols-12 gap-4">
+                    <div className="sm:col-span-7">
+                      <label
+                        className="block text-xs font-bold mb-1.5"
+                        style={{ color: 'var(--labels)' }}
+                      >
+                        Salario Ordinario Percibido
+                      </label>
+                      <div
+                        className="flex items-center border rounded-lg overflow-hidden"
+                        style={{
+                          backgroundColor: 'var(--main-bg)',
+                          borderColor: 'var(--border-strong)'
+                        }}
+                      >
+                        <span
+                          className="px-3 py-2.5 text-xs font-bold border-r select-none"
+                          style={{
+                            color: 'var(--gray)',
+                            borderColor: 'var(--brackets)'
+                          }}
+                        >
+                          MXN $
+                        </span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={montoSalarioInput === 0 ? '' : montoSalarioInput}
+                          onChange={(e) => setMontoSalarioInput(parseFloat(e.target.value) || 0)}
+                          placeholder="Ej: 1300.00"
+                          className="w-full p-2.5 font-bold text-base outline-none tabular-nums"
+                          style={{
+                            backgroundColor: 'transparent',
+                            color: 'var(--main-text)'
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-5">
+                      <label
+                        className="block text-xs font-bold mb-1.5"
+                        style={{ color: 'var(--labels)' }}
+                      >
+                        Frecuencia de pago en nómina
+                      </label>
+                      <select
+                        value={periodicidadSalario}
+                        onChange={(e) => setPeriodicidadSalario(e.target.value)}
+                        className="w-full p-2.5 border rounded-lg font-semibold text-sm h-[44px]"
+                        style={{
+                          backgroundColor: 'var(--main-bg)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--main-text)'
+                        }}
+                      >
+                        <option value="diario">Periodicidad: Diario</option>
+                        <option value="semanal">Periodicidad: Semanal (÷ 7)</option>
+                        <option value="quincenal">Periodicidad: Quincenal (÷ 15)</option>
+                        <option value="mensual">Periodicidad: Mensual (÷ 30)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
                     style={{
-                      backgroundColor: 'var(--main-bg-90)',
-                      borderColor: 'var(--brackets)',
-                      color: 'var(--main-text)'
+                      backgroundColor: 'var(--teal-pill)',
+                      color: 'var(--teal-dark)'
                     }}
-                  />
-                  <p className="text-xs mt-1" style={{ color: 'var(--labels)' }}>
-                    General: $315.04 | ZLFN: $472.83
-                  </p>
+                  >
+                    <Zap className="h-3.5 w-3.5" />
+                    <span className="tabular-nums">
+                      Equivale a ${formatMXN(salarioDiario)} MXN diarios base (Salario Diario Cuota
+                      Diaria - Art. 82 LFT)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Fechas de Ingreso y Salida */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      className="block text-xs font-bold mb-1.5"
+                      style={{ color: 'var(--labels)' }}
+                    >
+                      Fecha de Ingreso a la Empresa
+                    </label>
+                    <input
+                      type="date"
+                      value={fechaInicio}
+                      onChange={(e) => setFechaInicio(e.target.value)}
+                      className="w-full p-2.5 border rounded-lg text-sm font-medium tabular-nums"
+                      style={{
+                        backgroundColor: 'var(--main-bg)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--main-text)'
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      className="block text-xs font-bold mb-1.5"
+                      style={{ color: 'var(--labels)' }}
+                    >
+                      Fecha de Salida / Último Día Laborado
+                    </label>
+                    <input
+                      type="date"
+                      value={fechaFin}
+                      onChange={(e) => setFechaFin(e.target.value)}
+                      className="w-full p-2.5 border rounded-lg text-sm font-medium tabular-nums"
+                      style={{
+                        backgroundColor: 'var(--main-bg)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--main-text)'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Banner de Antigüedad Computada */}
+                <div
+                  className="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: 'var(--blue-bg)',
+                    borderColor: 'var(--blue-border)'
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                    >
+                      <Clock className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold tabular-nums" style={{ color: 'var(--main-text)' }}>
+                        Antigüedad: {aniosCompletos} años, {mesesAdicionales} meses (
+                        {diasTrabajados.toLocaleString('es-MX')} días computados)
+                      </p>
+                      <p className="text-xs" style={{ color: 'var(--labels)' }}>
+                        Año {aniosCompletos + 1} en curso — Aplica tabla vigente de Vacaciones Dignas (
+                        {diasVacaciones} días - Art. 76 LFT)
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className="text-[11px] font-bold px-3 py-1 rounded-full border"
+                    style={{
+                      backgroundColor: 'var(--section-light)',
+                      borderColor: 'var(--blue-border)',
+                      color: 'var(--blue-text)'
+                    }}
+                  >
+                    {activeTab === 'finiquito' && !results.aplicaPrimaEnFiniquito
+                      ? 'Art. 76 y 87 LFT'
+                      : 'Art. 162 LFT aplicable'}
+                  </span>
+                </div>
+
+                {/* 3 Tarjetas: Aguinaldo, Vacaciones y Zona Salarial 2026 */}
+                <div className="grid sm:grid-cols-3 gap-4">
+                  {/* Aguinaldo */}
+                  <div
+                    className="p-3.5 rounded-xl border space-y-2"
+                    style={{
+                      backgroundColor: 'var(--main-bg)',
+                      borderColor: 'var(--brackets)'
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold" style={{ color: 'var(--labels)' }}>
+                        Aguinaldo Legal
+                      </span>
+                      <Briefcase className="h-3.5 w-3.5" style={{ color: 'var(--main-title)' }} />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min="15"
+                        value={diasAguinaldo}
+                        onChange={(e) => setDiasAguinaldo(parseInt(e.target.value, 10) || 15)}
+                        className="w-16 p-1.5 border rounded-md text-center font-bold text-sm tabular-nums"
+                        style={{
+                          backgroundColor: 'var(--section-light)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--main-text)'
+                        }}
+                      />
+                      <span className="text-xs" style={{ color: 'var(--gray)' }}>
+                        días/año
+                      </span>
+                    </div>
+                    <p className="text-[11px]" style={{ color: 'var(--gray)' }}>
+                      Mínimo Art. 87 LFT: 15 días
+                    </p>
+                  </div>
+
+                  {/* Vacaciones */}
+                  <div
+                    className="p-3.5 rounded-xl border space-y-2"
+                    style={{
+                      backgroundColor: 'var(--main-bg)',
+                      borderColor: 'var(--brackets)'
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold" style={{ color: 'var(--labels)' }}>
+                        Días Vacaciones
+                      </span>
+                      <span
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor: 'var(--teal-pill)',
+                          color: 'var(--teal-dark)'
+                        }}
+                      >
+                        Auto
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min="12"
+                        value={diasVacaciones}
+                        onChange={(e) => setDiasVacaciones(parseInt(e.target.value, 10) || 12)}
+                        className="w-16 p-1.5 border rounded-md text-center font-bold text-sm tabular-nums"
+                        style={{
+                          backgroundColor: 'var(--section-light)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--main-text)'
+                        }}
+                      />
+                      <span className="text-xs" style={{ color: 'var(--gray)' }}>
+                        días
+                      </span>
+                    </div>
+                    <p className="text-[11px]" style={{ color: 'var(--gray)' }}>
+                      Tabulador Art. 76 LFT (Año {aniosCompletos + 1})
+                    </p>
+                  </div>
+
+                  {/* Zona Salarial 2026 */}
+                  <div
+                    className="p-3.5 rounded-xl border space-y-2"
+                    style={{
+                      backgroundColor: 'var(--main-bg)',
+                      borderColor: 'var(--brackets)'
+                    }}
+                  >
+                    <span className="block text-xs font-bold" style={{ color: 'var(--labels)' }}>
+                      Zona Salarial 2026
+                    </span>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSalarioMinimo(315.04)}
+                        className="px-2 py-1.5 rounded-md text-[11px] font-bold border transition-colors cursor-pointer tabular-nums"
+                        style={{
+                          backgroundColor:
+                            salarioMinimo === 315.04 ? 'var(--btn)' : 'var(--section-light)',
+                          color: salarioMinimo === 315.04 ? 'var(--btn-text)' : 'var(--main-text)',
+                          borderColor:
+                            salarioMinimo === 315.04 ? 'var(--btn)' : 'var(--border-strong)'
+                        }}
+                      >
+                        General $315
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSalarioMinimo(472.83)}
+                        className="px-2 py-1.5 rounded-md text-[11px] font-bold border transition-colors cursor-pointer tabular-nums"
+                        style={{
+                          backgroundColor:
+                            salarioMinimo === 472.83 ? 'var(--btn)' : 'var(--section-light)',
+                          color: salarioMinimo === 472.83 ? 'var(--btn-text)' : 'var(--main-text)',
+                          borderColor:
+                            salarioMinimo === 472.83 ? 'var(--btn)' : 'var(--border-strong)'
+                        }}
+                      >
+                        ZLFN $472.83
+                      </button>
+                    </div>
+                    <p className="text-[11px] tabular-nums" style={{ color: 'var(--gray)' }}>
+                      Tope prima 2 SMG: ${formatMXN(results.topePrimaAntiguedad)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Días trabajados no cobrados (Quincena en curso) */}
+                <div
+                  className="p-4 rounded-xl border flex flex-wrap sm:flex-nowrap items-center justify-between gap-4"
+                  style={{
+                    backgroundColor: 'var(--main-bg)',
+                    borderColor: 'var(--brackets)'
+                  }}
+                >
+                  <div>
+                    <label
+                      className="block text-xs font-bold"
+                      style={{ color: 'var(--main-text)' }}
+                    >
+                      Días trabajados no cobrados (Quincena en curso — Arts. 82 y 99 LFT)
+                    </label>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--gray)' }}>
+                      Calculados automáticamente entre el último corte quincenal y tu fecha de baja. Puedes editarlo o poner 0.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input
+                      type="number"
+                      min="0"
+                      value={diasTrabajadosNoPagados}
+                      onChange={(e) => setDiasTrabajadosNoPagados(parseFloat(e.target.value) || 0)}
+                      className="w-20 p-2 border rounded-lg text-center font-bold text-sm tabular-nums"
+                      style={{
+                        backgroundColor: 'var(--section-light)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--main-text)'
+                      }}
+                    />
+                    <span className="text-xs font-medium" style={{ color: 'var(--gray)' }}>
+                      días
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Sección de Extras - Integración al SDI (Art. 84 LFT) */}
-            <div
-              className="p-6 rounded-lg border"
-              style={{ backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)' }}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-semibold" style={{ color: 'var(--main-text)' }}>
-                  Percepciones Extras (Integración al SDI - Art. 84 LFT)
-                </h3>
+            {/* PASO 3: Prestaciones Superiores e Integraciones al Salario */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center"
+                    style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                  >
+                    3
+                  </span>
+                  <h2 className="text-lg font-bold" style={{ color: 'var(--main-text)' }}>
+                    Prestaciones Superiores e Integraciones al Salario (Art. 84 LFT)
+                  </h2>
+                </div>
                 <button
+                  type="button"
                   onClick={() =>
                     setExtras([
                       ...extras,
                       { id: Date.now(), concepto: '', monto: 0, periodicidad: 'mensual' }
                     ])
                   }
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg transition-colors hover:opacity-90"
-                  style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors hover:opacity-90 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--blue-bg)',
+                    borderColor: 'var(--blue-border)',
+                    color: 'var(--blue-text)'
+                  }}
                 >
-                  <span className="text-sm">+</span>
-                  Agregar Extra
+                  <Plus className="h-3.5 w-3.5" />
+                  Agregar concepto
                 </button>
               </div>
 
-              <p className="text-sm mb-4" style={{ color: 'var(--gray)' }}>
-                El Salario Diario Integrado (SDI) ya incluye automáticamente tus cuotas diarias de aguinaldo y prima vacacional. Aquí puedes agregar bonos periódicos, comisiones, habitación o prestaciones adicionales que percibas de forma ordinaria.
-              </p>
-
-              {extras.length > 0 ? (
-                <div className="space-y-3">
-                  {extras.map((extra) => (
-                    <div key={extra.id} className="flex flex-wrap sm:flex-nowrap gap-3 items-center">
-                      <input
-                        type="text"
-                        placeholder="Concepto (ej: Bono de productividad)"
-                        value={extra.concepto}
-                        onChange={(e) =>
-                          setExtras(
-                            extras.map((ex) =>
-                              ex.id === extra.id ? { ...ex, concepto: e.target.value } : ex
-                            )
-                          )
-                        }
-                        className="flex-1 p-2 border rounded-md"
-                        style={{
-                          backgroundColor: 'var(--main-bg-90)',
-                          borderColor: 'var(--brackets)',
-                          color: 'var(--main-text)'
-                        }}
-                      />
-                      <select
-                        value={extra.periodicidad}
-                        onChange={(e) =>
-                          setExtras(
-                            extras.map((ex) =>
-                              ex.id === extra.id ? { ...ex, periodicidad: e.target.value } : ex
-                            )
-                          )
-                        }
-                        className="w-32 p-2 border rounded-md"
-                        style={{
-                          backgroundColor: 'var(--main-bg-90)',
-                          borderColor: 'var(--brackets)',
-                          color: 'var(--main-text)'
-                        }}
-                      >
-                        <option value="mensual">Mensual</option>
-                        <option value="quincenal">Quincenal</option>
-                        <option value="semanal">Semanal</option>
-                        <option value="diario">Diario</option>
-                      </select>
-                      <input
-                        type="number"
-                        placeholder="Monto"
-                        value={extra.monto === 0 ? '' : extra.monto}
-                        onChange={(e) =>
-                          setExtras(
-                            extras.map((ex) =>
-                              ex.id === extra.id ? { ...ex, monto: Number(e.target.value) || 0 } : ex
-                            )
-                          )
-                        }
-                        className="w-28 p-2 border rounded-md"
-                        style={{
-                          backgroundColor: 'var(--main-bg-90)',
-                          borderColor: 'var(--brackets)',
-                          color: 'var(--main-text)'
-                        }}
-                      />
-                      <button
-                        onClick={() => setExtras(extras.filter((ex) => ex.id !== extra.id))}
-                        className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors font-bold"
-                        title="Eliminar concepto"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                  <div className="mt-3 p-3 rounded-lg" style={{ backgroundColor: 'var(--card-code)' }}>
-                    <p className="text-sm font-medium" style={{ color: 'var(--main-text)' }}>
-                      Total extras diarios:{' '}
-                      <span style={{ color: 'var(--details)' }}>
-                        ${results.totalExtrasDiarios.toFixed(2)}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm" style={{ color: 'var(--gray)' }}>
-                  No hay percepciones extras agregadas.
-                </p>
-              )}
-            </div>
-
-            {/* Tabs */}
-            <div className="border-b" style={{ borderColor: 'var(--brackets)' }}>
-              <div className="flex">
-                <button
-                  onClick={() => setActiveTab('finiquito')}
-                  className="px-6 py-3 font-medium border-b-2 transition-colors"
-                  style={{
-                    borderBottomColor: activeTab === 'finiquito' ? 'var(--details)' : 'transparent',
-                    color: activeTab === 'finiquito' ? 'var(--details)' : 'var(--gray)'
-                  }}
-                >
-                  Finiquito (Renuncia / Mutuo Acuerdo)
-                </button>
-                <button
-                  onClick={() => setActiveTab('indemnizacion')}
-                  className="px-6 py-3 font-medium border-b-2 transition-colors"
-                  style={{
-                    borderBottomColor:
-                      activeTab === 'indemnizacion' ? 'var(--details)' : 'transparent',
-                    color: activeTab === 'indemnizacion' ? 'var(--details)' : 'var(--gray)'
-                  }}
-                >
-                  Indemnización / Liquidación (Despido o Rescisión)
-                </button>
-              </div>
-            </div>
-
-            {/* Tab Content */}
-            <div
-              className="p-6 rounded-lg border space-y-6"
-              style={{ backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)' }}
-            >
-              {/* Campo común de días trabajados no pagados */}
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--labels)' }}>
-                  Días trabajados pendientes de pago (Art. 82 y 99 LFT)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={diasTrabajadosNoPagados}
-                  onChange={(e) => setDiasTrabajadosNoPagados(parseFloat(e.target.value) || 0)}
-                  placeholder="Ej: 5"
-                  className="w-full p-3 border rounded-md"
-                  style={{
-                    backgroundColor: 'var(--main-bg-90)',
-                    borderColor: 'var(--brackets)',
-                    color: 'var(--main-text)'
-                  }}
-                />
-                <p className="text-xs mt-1" style={{ color: 'var(--labels)' }}>
-                  Se calcula automáticamente asumiendo pago quincenal (días transcurridos de la quincena en curso según tu fecha de salida). Puedes modificarlo o poner 0 si ya te fueron pagados.
-                </p>
-              </div>
-
-              {activeTab === 'finiquito' ? (
-                <div
-                  className="p-4 rounded-lg border flex items-start gap-3"
-                  style={{ backgroundColor: 'var(--card-code)', borderColor: 'var(--details)' }}
-                >
-                  <Info className="h-5 w-5 mt-0.5 shrink-0" style={{ color: 'var(--main-title)' }} />
-                  <div className="text-sm space-y-1" style={{ color: 'var(--main-text)' }}>
-                    <p className="font-semibold" style={{ color: 'var(--main-title)' }}>
-                      ¿Qué incluye el Finiquito por Renuncia Voluntaria?
-                    </p>
-                    <p>
-                      Incluye tus prestaciones devengadas no cobradas: <strong>aguinaldo proporcional</strong> (Art. 87),{' '}
-                      <strong>vacaciones proporcionales</strong> del año de servicios en curso (Arts. 76 y 79),{' '}
-                      <strong>prima vacacional del 25%</strong> (Art. 80) y los <strong>días laborados pendientes de pago</strong>.
-                    </p>
-                    <p>
-                      La <strong>Prima de Antigüedad (12 días por año)</strong> en caso de renuncia voluntaria solo es obligatoria si cuentas con{' '}
-                      <strong>15 años o más de servicios</strong> (Art. 162 fracc. III LFT).
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Selector de Supuesto Legal */}
-                  <div>
-                    <label
-                      className="block text-sm font-medium mb-2"
-                      style={{ color: 'var(--labels)' }}
-                    >
-                      Selecciona el supuesto legal de tu caso:
-                    </label>
-                    <select
-                      value={tipoAccion}
-                      onChange={(e) => setTipoAccion(e.target.value)}
-                      className="w-full p-3 border rounded-md font-medium"
-                      style={{
-                        backgroundColor: 'var(--main-bg-90)',
-                        borderColor: 'var(--brackets)',
-                        color: 'var(--main-text)'
-                      }}
-                    >
-                      <option value="despido_ordinario">
-                        1. Despido Injustificado Ordinario (Art. 48 LFT)
-                      </option>
-                      <option value="negativa_reinstalacion">
-                        2. Negativa del Patrón a Reinstalar (Arts. 49, 50 y 947 LFT)
-                      </option>
-                      <option value="rescision_patron">
-                        3. Rescisión por Causa Imputable al Patrón (Arts. 51 y 52 LFT)
-                      </option>
-                    </select>
-                  </div>
-
-                  {/* SUPUESTO 1: Despido Injustificado Ordinario */}
-                  {tipoAccion === 'despido_ordinario' && (
+              <div
+                className="p-6 rounded-2xl border space-y-4"
+                style={{
+                  backgroundColor: 'var(--section-light)',
+                  borderColor: 'var(--brackets)',
+                  boxShadow: '0 1px 3px 0 var(--shadow)'
+                }}
+              >
+                {extras.length > 0 ? (
+                  <div className="space-y-3">
                     <div
-                      className="p-4 rounded-lg border space-y-2"
-                      style={{ backgroundColor: 'var(--card-code)', borderColor: 'var(--details)' }}
+                      className="hidden sm:grid sm:grid-cols-12 gap-3 text-[11px] font-bold uppercase tracking-wider pb-1 border-b"
+                      style={{ color: 'var(--gray)', borderColor: 'var(--brackets)' }}
                     >
-                      <div className="flex items-center gap-2">
-                        <Scale className="h-5 w-5" style={{ color: 'var(--main-title)' }} />
-                        <h4 className="font-semibold" style={{ color: 'var(--main-title)' }}>
-                          Despido Injustificado Ordinario (Art. 48 LFT)
-                        </h4>
-                      </div>
-                      <p className="text-sm" style={{ color: 'var(--main-text)' }}>
-                        Ante un despido injustificado tienes derecho a exigir la{' '}
-                        <strong>Indemnización Constitucional de 3 meses (90 días de SDI)</strong> más tu{' '}
-                        <strong>Prima de Antigüedad (12 días por año)</strong> y tu <strong>Finiquito devengado</strong>.
-                        En la etapa prejudicial ante el Centro de Conciliación es común negociar un convenio rápido que suele partir de{' '}
-                        <strong>45 días de SDI</strong>; aquí te mostramos ambos parámetros.
-                      </p>
-                      <p className="text-xs pt-1" style={{ color: 'var(--subtitle)' }}>
-                        <strong>¿Por qué aquí no se suman 20 días por año?</strong> Conforme a los artículos 48, 49, 50 y 51 de la LFT, la indemnización de 20 días por año solo procede cuando demandas reinstalación y el patrón se niega a reinstalarte (Supuesto 2), o cuando tú rescindes la relación por una falta grave del patrón (Supuesto 3).
-                      </p>
+                      <span className="sm:col-span-5">Concepto / Prestación</span>
+                      <span className="sm:col-span-3">Periodicidad</span>
+                      <span className="sm:col-span-3">Monto Percibido</span>
+                      <span className="sm:col-span-1 text-right">Acción</span>
                     </div>
-                  )}
 
-                  {/* SUPUESTO 2: Negativa de Reinstalación */}
-                  {tipoAccion === 'negativa_reinstalacion' && (
-                    <div
-                      className="p-4 rounded-lg border space-y-3"
-                      style={{ backgroundColor: 'var(--card-code)', borderColor: 'var(--details)' }}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Scale className="h-5 w-5" style={{ color: 'var(--main-title)' }} />
-                        <h4 className="font-semibold" style={{ color: 'var(--main-title)' }}>
-                          Negativa de Reinstalación (Arts. 49, 50 y 947 LFT)
-                        </h4>
-                      </div>
-                      <p className="text-sm" style={{ color: 'var(--main-text)' }}>
-                        Aplica cuando el trabajador despedido demanda la <strong>reinstalación en su puesto</strong> y el patrón se exime de reinstalarlo (o se niega a acatar la sentencia). En este caso el patrón debe pagar{' '}
-                        <strong>90 días de SDI + 20 días de SDI por cada año de servicios + Prima de Antigüedad + Finiquito</strong>.
-                      </p>
-                      <div className="text-xs space-y-1" style={{ color: 'var(--main-text)' }}>
-                        <p className="font-semibold" style={{ color: 'var(--main-title)' }}>
-                          Casos en que el patrón puede eximirse de reinstalar pagando los 20 días por año (Art. 49 LFT):
-                        </p>
-                        <ul className="list-disc pl-5 space-y-1">
-                          {SUPUESTOS_ART_49.map((item, idx) => (
-                            <li key={idx}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* SUPUESTO 3: Rescisión por Causa Imputable al Patrón */}
-                  {tipoAccion === 'rescision_patron' && (
-                    <div className="space-y-4">
+                    {extras.map((extra) => (
                       <div
-                        className="p-4 rounded-lg border space-y-4"
-                        style={{ backgroundColor: 'var(--card-code)', borderColor: 'var(--details)' }}
+                        key={extra.id}
+                        className="grid sm:grid-cols-12 gap-3 items-center py-1"
                       >
-                        <div className="flex items-center gap-2">
-                          <Scale className="h-5 w-5" style={{ color: 'var(--main-title)' }} />
-                          <h4 className="font-semibold" style={{ color: 'var(--main-title)' }}>
-                            Validador de Rescisión por Causa Imputable al Patrón (Arts. 51 y 52 LFT)
-                          </h4>
-                        </div>
-
-                        <p className="text-sm" style={{ color: 'var(--main-text)' }}>
-                          Cuando el patrón incurre en una falta grave, el trabajador puede rescindir la relación laboral dentro de los{' '}
-                          <strong>30 días siguientes</strong> y exigir la indemnización completa del Art. 50 LFT (
-                          <strong>90 días + 20 días por año + Prima de Antigüedad + Finiquito</strong>).
-                        </p>
-
-                        {/* Selector de Causal del Art. 51 */}
-                        <div>
-                          <label
-                            className="block text-sm font-medium mb-2"
-                            style={{ color: 'var(--main-text)' }}
-                          >
-                            1. ¿Cuál situación describe mejor lo que está ocurriendo en tu trabajo?
-                          </label>
-                          <select
-                            value={causalArt51}
-                            onChange={(e) => setCausalArt51(e.target.value)}
-                            className="w-full p-3 border rounded-md text-sm"
+                        <div className="sm:col-span-5">
+                          <input
+                            type="text"
+                            placeholder="Ej: Vales de despensa o Bono"
+                            value={extra.concepto}
+                            onChange={(e) =>
+                              setExtras(
+                                extras.map((ex) =>
+                                  ex.id === extra.id ? { ...ex, concepto: e.target.value } : ex
+                                )
+                              )
+                            }
+                            className="w-full p-2.5 border rounded-lg text-sm font-medium"
                             style={{
-                              backgroundColor: 'var(--main-bg-90)',
-                              borderColor: 'var(--brackets)',
+                              backgroundColor: 'var(--main-bg)',
+                              borderColor: 'var(--border-strong)',
+                              color: 'var(--main-text)'
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-3">
+                          <select
+                            value={extra.periodicidad}
+                            onChange={(e) =>
+                              setExtras(
+                                extras.map((ex) =>
+                                  ex.id === extra.id
+                                    ? { ...ex, periodicidad: e.target.value }
+                                    : ex
+                                )
+                              )
+                            }
+                            className="w-full p-2.5 border rounded-lg text-xs font-semibold"
+                            style={{
+                              backgroundColor: 'var(--main-bg)',
+                              borderColor: 'var(--border-strong)',
                               color: 'var(--main-text)'
                             }}
                           >
-                            {CAUSALES_ART_51.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.titulo} ({c.fundamento})
-                              </option>
-                            ))}
+                            <option value="mensual">Mensual (÷ 30)</option>
+                            <option value="quincenal">Quincenal (÷ 15)</option>
+                            <option value="semanal">Semanal (÷ 7)</option>
+                            <option value="diario">Diario</option>
                           </select>
-                          <p className="text-xs mt-2" style={{ color: 'var(--main-text)' }}>
-                            <strong>Fundamento:</strong> {causalSeleccionadaObj.fundamento} —{' '}
-                            {causalSeleccionadaObj.resumen}
-                          </p>
                         </div>
-
-                        {/* Guía especial para Cambio Unilateral de Área / Puesto */}
-                        {causalArt51 === 'cambio_unilateral' && (
+                        <div className="sm:col-span-3">
                           <div
-                            className="p-4 rounded-md border space-y-2"
+                            className="flex items-center border rounded-lg overflow-hidden"
                             style={{
-                              backgroundColor: 'var(--main-bg-90)',
-                              borderColor: 'var(--details)'
+                              backgroundColor: 'var(--main-bg)',
+                              borderColor: 'var(--border-strong)'
                             }}
                           >
-                            <div className="flex items-center gap-2">
-                              <CheckCircle2
-                                className="h-5 w-5 shrink-0"
-                                style={{ color: 'var(--subtitle)' }}
-                              />
-                              <span
-                                className="text-sm font-semibold"
-                                style={{ color: 'var(--main-title)' }}
-                              >
-                                Criterios para validar la rescisión por cambio unilateral de área o puesto:
-                              </span>
-                            </div>
-                            <ul
-                              className="text-xs list-disc pl-5 space-y-1.5"
-                              style={{ color: 'var(--main-text)' }}
+                            <span
+                              className="px-2.5 py-2 text-xs font-bold border-r"
+                              style={{ color: 'var(--gray)', borderColor: 'var(--brackets)' }}
                             >
-                              <li>
-                                <strong>Contrato individual (Arts. 25 fracc. III, 31 y 134 fracc. IV LFT):</strong>{' '}
-                                El trabajador solo está obligado a desempeñar el servicio contratado. Revisa si tu contrato especifica tu puesto/área o si contiene una cláusula de movilidad o polivalencia.
-                              </li>
-                              <li>
-                                <strong>Afectación o perjuicio (Jurisprudencia SCJN):</strong> Aun existiendo cláusula de rotación, el cambio es ilegal si reduce tu salario, rebaja tu categoría, altera tu jornada o atenta contra tu dignidad para forzarte a renunciar.
-                              </li>
-                              <li>
-                                <strong>Falta de justificación operativa:</strong> Si el movimiento se usa como medida de presión o desgaste sin una causa técnica u organizacional real, encuadra como falta de probidad y causa análoga grave (Art. 51 fracc. II, IX y X LFT).
-                              </li>
-                              <li>
-                                <strong>Precaución antes de dejar de asistir (Art. 47 fracc. X LFT):</strong>{' '}
-                                No dejes de presentarte sin antes documentar por escrito tu inconformidad o acudir a asesoría, para evitar que el patrón levante actas por más de 3 faltas injustificadas en 30 días.
-                              </li>
-                            </ul>
+                              $
+                            </span>
+                            <input
+                              type="number"
+                              placeholder="0.00"
+                              value={extra.monto === 0 ? '' : extra.monto}
+                              onChange={(e) =>
+                                setExtras(
+                                  extras.map((ex) =>
+                                    ex.id === extra.id
+                                      ? { ...ex, monto: Number(e.target.value) || 0 }
+                                      : ex
+                                  )
+                                )
+                              }
+                              className="w-full p-2 text-sm font-bold outline-none tabular-nums"
+                              style={{ backgroundColor: 'transparent', color: 'var(--main-text)' }}
+                            />
                           </div>
-                        )}
-
-                        {/* Opción "Otros" (Art. 51 fracc. X LFT) con descripción y aviso de validación */}
-                        {causalArt51 === 'otros_fracc_x' && (
-                          <div
-                            className="p-4 rounded-md border space-y-3"
-                            style={{
-                              backgroundColor: 'var(--main-bg-90)',
-                              borderColor: 'var(--details)'
-                            }}
+                        </div>
+                        <div className="sm:col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setExtras(extras.filter((ex) => ex.id !== extra.id))}
+                            className="p-2 rounded-lg text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                            title="Eliminar concepto"
                           >
-                            <div>
-                              <label
-                                className="block text-xs font-semibold mb-1"
-                                style={{ color: 'var(--main-title)' }}
-                              >
-                                Describe brevemente tu situación (opcional, se incluirá en tu reporte descargable):
-                              </label>
-                              <textarea
-                                rows={2}
-                                value={descripcionOtros}
-                                onChange={(e) => setDescripcionOtros(e.target.value)}
-                                placeholder="Ej: Me retiraron mis herramientas y accesos de trabajo para presionarme a firmar mi renuncia..."
-                                className="w-full p-2 border rounded-md text-sm"
-                                style={{
-                                  backgroundColor: 'var(--main-bg)',
-                                  borderColor: 'var(--brackets)',
-                                  color: 'var(--main-text)'
-                                }}
-                              />
-                            </div>
-
-                            <div className="flex items-start gap-2">
-                              <AlertTriangle
-                                className="h-5 w-5 shrink-0 mt-0.5"
-                                style={{ color: 'var(--subtitle)' }}
-                              />
-                              <div className="text-xs space-y-1.5" style={{ color: 'var(--main-text)' }}>
-                                <p className="font-semibold" style={{ color: 'var(--subtitle)' }}>
-                                  Importante — Resultados sujetos a validación jurídica (Art. 51 fracc. X LFT):
-                                </p>
-                                <p>
-                                  El cálculo mostrado refleja la indemnización máxima de ley (90 días + 20 días por año + prima de antigüedad + finiquito), pero{' '}
-                                  <strong>su procedencia requiere valoración legal previa</strong>. Antes de separarte de tu empleo, un abogado laboralista o procurador de la{' '}
-                                  <strong>PROFEDET</strong> debe confirmar que tu caso cumpla con:
-                                </p>
-                                <ol className="list-decimal pl-5 space-y-1">
-                                  <li>
-                                    <strong>Gravedad semejante:</strong> Que la conducta del patrón afecte gravemente tus condiciones pactadas, tu salario, tu seguridad o tu dignidad.
-                                  </li>
-                                  <li>
-                                    <strong>Pruebas:</strong> Que cuentes con evidencia (correos, mensajes, oficios, grabaciones, recibos o testigos).
-                                  </li>
-                                  <li>
-                                    <strong>Vigencia (Art. 52 LFT):</strong> Que no hayan transcurrido más de 30 días naturales desde el hecho.
-                                  </li>
-                                </ol>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Validador de Plazo de 30 días (Art. 52 LFT) */}
-                        <div className="pt-2 border-t" style={{ borderColor: 'var(--brackets)' }}>
-                          <label
-                            className="block text-sm font-medium mb-2"
-                            style={{ color: 'var(--main-text)' }}
-                          >
-                            2. Verificación del plazo legal de 30 días naturales (Art. 52 y 517 fracc. II LFT):
-                          </label>
-                          <div className="grid sm:grid-cols-2 gap-4 items-center">
-                            <div>
-                              <span className="block text-xs mb-1" style={{ color: 'var(--labels)' }}>
-                                Días transcurridos desde que ocurrió la falta:
-                              </span>
-                              <input
-                                type="number"
-                                min="0"
-                                disabled={esFaltaContinua}
-                                value={diasDesdeFalta}
-                                onChange={(e) => setDiasDesdeFalta(parseInt(e.target.value, 10) || 0)}
-                                className="w-full p-2 border rounded-md text-sm"
-                                style={{
-                                  backgroundColor: 'var(--main-bg-90)',
-                                  borderColor: 'var(--brackets)',
-                                  color: 'var(--main-text)',
-                                  opacity: esFaltaContinua ? 0.5 : 1
-                                }}
-                              />
-                            </div>
-                            <label className="flex items-center gap-2 text-xs cursor-pointer mt-3 sm:mt-0" style={{ color: 'var(--main-text)' }}>
-                              <input
-                                type="checkbox"
-                                checked={esFaltaContinua}
-                                onChange={(e) => setEsFaltaContinua(e.target.checked)}
-                                className="h-4 w-4"
-                              />
-                              <span>
-                                Es una falta continua / de tracto sucesivo (ej. sigue ocurriendo actualmente)
-                              </span>
-                            </label>
-                          </div>
-
-                          {plazoExcedidoArt52 ? (
-                            <div
-                              className="mt-3 p-3 rounded-md border flex items-start gap-2 text-xs"
-                              style={{
-                                backgroundColor: 'var(--main-bg-90)',
-                                borderColor: '#dc2626',
-                                color: 'var(--main-text)'
-                              }}
-                            >
-                              <AlertTriangle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-                              <span>
-                                <strong>Atención (Art. 52 y 517 fracc. II LFT):</strong> La ley otorga{' '}
-                                <strong>30 días naturales</strong> desde la fecha en que se dio la causa de rescisión para separarse del trabajo. Si han pasado {diasDesdeFalta} días y fue un hecho aislado, la acción podría estar prescrita; consulta con un abogado si la afectación se renueva día con día.
-                              </span>
-                            </div>
-                          ) : (
-                            <p className="text-xs mt-2" style={{ color: 'var(--subtitle)' }}>
-                              ✓ Dentro del plazo legal de 30 días naturales del Artículo 52 LFT.
-                            </p>
-                          )}
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Panel - Summary */}
-          <div className="lg:col-span-1">
-            <div
-              className="p-6 rounded-lg border sticky top-8"
-              style={{ backgroundColor: 'var(--section-light-90)', borderColor: 'var(--brackets)' }}
-            >
-              <h3 className="text-xl font-semibold mb-4" style={{ color: 'var(--main-text)' }}>
-                Resumen de Cálculo
-              </h3>
-
-              {/* Badge de antigüedad */}
-              <div
-                className="mb-4 p-2.5 rounded-md text-xs flex justify-between"
-                style={{ backgroundColor: 'var(--card-code)', color: 'var(--main-text)' }}
-              >
-                <span>Antigüedad calculada:</span>
-                <strong>
-                  {diasTrabajados} días ({results.añosAntiguedad.toFixed(2)} años)
-                </strong>
-              </div>
-
-              <div className="space-y-3 text-sm">
-                {activeTab === 'finiquito' ? (
-                  <>
-                    <div className="flex justify-between">
-                      <span style={{ color: 'var(--labels)' }}>Salario diario base (SD):</span>
-                      <span style={{ color: 'var(--main-text)' }}>${salarioDiario.toFixed(2)}</span>
-                    </div>
-                    {results.totalExtrasDiarios > 0 && (
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>Salario diario + extras:</span>
-                        <span className="font-medium" style={{ color: 'var(--main-text)' }}>
-                          ${results.salarioDiarioConExtras.toFixed(2)}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span style={{ color: 'var(--labels)' }}>
-                        Salario diario integrado (SDI):
-                      </span>
-                      <span className="font-semibold" style={{ color: 'var(--details)' }}>
-                        ${results.salarioDiarioIntegrado.toFixed(2)}
-                      </span>
-                    </div>
-                    <div
-                      className="border-t my-2 pt-2 space-y-2"
-                      style={{ borderColor: 'var(--brackets)' }}
-                    >
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>Aguinaldo proporcional:</span>
-                        <span style={{ color: 'var(--main-text)' }}>
-                          ${results.aguinaldo.toFixed(2)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>
-                          Vacaciones proporcionales ({diasVacaciones} d):
-                        </span>
-                        <span style={{ color: 'var(--main-text)' }}>
-                          ${results.vacaciones.toFixed(2)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>Prima vacacional (25%):</span>
-                        <span style={{ color: 'var(--main-text)' }}>
-                          ${results.primaVacacional.toFixed(2)}
-                        </span>
-                      </div>
-                      {diasTrabajadosNoPagados > 0 && (
-                        <div className="flex justify-between">
-                          <span style={{ color: 'var(--labels)' }}>
-                            Días no pagados ({diasTrabajadosNoPagados} d):
-                          </span>
-                          <span style={{ color: 'var(--main-text)' }}>
-                            ${results.diasNoPagados.toFixed(2)}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>
-                          Prima de antigüedad {results.aplicaPrimaEnFiniquito ? '(≥15 años)' : '(<15 años)'}:
-                        </span>
-                        <span style={{ color: 'var(--main-text)' }}>
-                          ${results.primaAntiguedadFiniquito.toFixed(2)}
-                        </span>
-                      </div>
-                    </div>
-                  </>
+                    ))}
+                  </div>
                 ) : (
-                  <>
-                    <div className="flex justify-between">
-                      <span style={{ color: 'var(--labels)' }}>Salario diario base (SD):</span>
-                      <span style={{ color: 'var(--main-text)' }}>${salarioDiario.toFixed(2)}</span>
-                    </div>
-                    {results.totalExtrasDiarios > 0 && (
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>Salario diario + extras:</span>
-                        <span className="font-medium" style={{ color: 'var(--main-text)' }}>
-                          ${results.salarioDiarioConExtras.toFixed(2)}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span style={{ color: 'var(--labels)' }}>
-                        Salario diario integrado (SDI):
-                      </span>
-                      <span className="font-semibold" style={{ color: 'var(--details)' }}>
-                        ${results.salarioDiarioIntegrado.toFixed(2)}
-                      </span>
-                    </div>
-                    <div
-                      className="border-t my-2 pt-2 space-y-2"
-                      style={{ borderColor: 'var(--brackets)' }}
-                    >
-                      <p className="text-xs font-semibold" style={{ color: 'var(--main-title)' }}>
-                        Prestaciones Devengadas:
-                      </p>
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>Aguinaldo proporcional:</span>
-                        <span style={{ color: 'var(--main-text)' }}>
-                          ${results.aguinaldo.toFixed(2)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>Vacaciones proporcionales:</span>
-                        <span style={{ color: 'var(--main-text)' }}>
-                          ${results.vacaciones.toFixed(2)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>Prima vacacional (25%):</span>
-                        <span style={{ color: 'var(--main-text)' }}>
-                          ${results.primaVacacional.toFixed(2)}
-                        </span>
-                      </div>
-                      {diasTrabajadosNoPagados > 0 && (
-                        <div className="flex justify-between">
-                          <span style={{ color: 'var(--labels)' }}>
-                            Días no pagados ({diasTrabajadosNoPagados} d):
-                          </span>
-                          <span style={{ color: 'var(--main-text)' }}>
-                            ${results.diasNoPagados.toFixed(2)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div
-                      className="border-t my-2 pt-2 space-y-2"
-                      style={{ borderColor: 'var(--brackets)' }}
-                    >
-                      <p className="text-xs font-semibold" style={{ color: 'var(--main-title)' }}>
-                        Indemnizaciones de Ley:
-                      </p>
-                      <div className="flex justify-between">
-                        <span style={{ color: 'var(--labels)' }}>
-                          Prima de antigüedad (tope 2 SM):
-                        </span>
-                        <span style={{ color: 'var(--main-text)' }}>
-                          ${results.primaAntiguedad.toFixed(2)}
-                        </span>
-                      </div>
-
-                      {tipoAccion === 'despido_ordinario' ? (
-                        <>
-                          <div className="flex justify-between">
-                            <span style={{ color: 'var(--labels)' }}>
-                              Indemnización Conciliación (45 d):
-                            </span>
-                            <span style={{ color: 'var(--main-text)' }}>
-                              ${results.indemnizacion45.toFixed(2)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span style={{ color: 'var(--labels)' }}>
-                              Indemnización Constitucional (90 d):
-                            </span>
-                            <span style={{ color: 'var(--main-text)' }}>
-                              ${results.indemnizacion90.toFixed(2)}
-                            </span>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="flex justify-between">
-                            <span style={{ color: 'var(--labels)' }}>
-                              Indemnización Constitucional (90 d):
-                            </span>
-                            <span style={{ color: 'var(--main-text)' }}>
-                              ${results.indemnizacion90.toFixed(2)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span style={{ color: 'var(--labels)' }}>
-                              20 días por año (Art. 50 fracc. II):
-                            </span>
-                            <span style={{ color: 'var(--main-text)' }}>
-                              ${results.indemnizacion20DiasPorAnio.toFixed(2)}
-                            </span>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </>
+                  <p className="text-xs" style={{ color: 'var(--gray)' }}>
+                    El Salario Diario Integrado (SDI) ya suma en automático tus cuotas diarias de aguinaldo y prima vacacional. Si además percibes vales de despensa, bonos periódicos o comisiones ordinarias, agrégalos aquí.
+                  </p>
                 )}
 
-                <div className="border-t pt-4" style={{ borderColor: 'var(--brackets)' }}>
-                  {activeTab === 'finiquito' ? (
-                    <div className="flex justify-between items-center">
-                      <span className="text-lg font-semibold" style={{ color: 'var(--main-text)' }}>
-                        TOTAL FINIQUITO:
-                      </span>
-                      <span className="text-2xl font-bold" style={{ color: 'var(--subtitle)' }}>
-                        ${results.totalFiniquito.toFixed(2)}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {tipoAccion === 'despido_ordinario' ? (
-                        <>
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <span
-                                className="block text-sm font-semibold"
-                                style={{ color: 'var(--main-text)' }}
-                              >
-                                TOTAL CONCILIACIÓN (45 días):
-                              </span>
-                              <span className="text-xs" style={{ color: 'var(--labels)' }}>
-                                Parámetro habitual de arreglo
-                              </span>
-                            </div>
-                            <span
-                              className="text-xl font-bold"
-                              style={{ color: 'var(--subtitle)' }}
-                            >
-                              ${results.totalConciliacion45.toFixed(2)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <span
-                                className="block text-sm font-semibold"
-                                style={{ color: 'var(--main-text)' }}
-                              >
-                                TOTAL CONSTITUCIONAL (90 días):
-                              </span>
-                              <span className="text-xs" style={{ color: 'var(--labels)' }}>
-                                Derecho por despido (Art. 48 LFT)
-                              </span>
-                            </div>
-                            <span
-                              className="text-xl font-bold"
-                              style={{ color: 'var(--subtitle)' }}
-                            >
-                              ${results.totalConstitucional90.toFixed(2)}
-                            </span>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="space-y-2">
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <span
-                                className="block text-sm font-semibold"
-                                style={{ color: 'var(--main-text)' }}
-                              >
-                                TOTAL INDEMNIZACIÓN (Art. 50):
-                              </span>
-                              <span className="text-xs" style={{ color: 'var(--labels)' }}>
-                                90 días + 20 días/año + prima + finiquito
-                              </span>
-                            </div>
-                            <span
-                              className="text-2xl font-bold"
-                              style={{ color: 'var(--subtitle)' }}
-                            >
-                              ${results.totalIndemnizacionCompleta.toFixed(2)}
-                            </span>
-                          </div>
-                          {tipoAccion === 'rescision_patron' && (
-                            <p
-                              className="text-xs p-2 rounded border"
-                              style={{
-                                backgroundColor: 'var(--card-code)',
-                                borderColor: 'var(--details)',
-                                color: 'var(--main-text)'
-                              }}
-                            >
-                              * Monto sujeto a validación legal y acreditación de la causal del Art. 51 LFT.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                <div
+                  className="p-3.5 rounded-xl border flex items-center justify-between"
+                  style={{
+                    backgroundColor: 'var(--teal-bg)',
+                    borderColor: 'var(--teal-border)'
+                  }}
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--teal-dark)' }}>
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
+                    <span className="tabular-nums">
+                      + ${formatMXN(results.totalExtrasDiarios)} MXN diarios se integran al salario
+                      conforme al Art. 84 LFT
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* RIGHT COLUMN: RECIBO DESGLOSADO LFT (5 cols on lg, Sticky) */}
+          <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+            {/* Pill superior de valores 2026 */}
+            <div
+              className="px-4 py-2 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 text-center tabular-nums"
+              style={{
+                backgroundColor: 'var(--blue-bg)',
+                borderColor: 'var(--blue-border)',
+                color: 'var(--blue-text)'
+              }}
+            >
+              <Scale className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                Valores 2026: SMG $315.04 | ZLFN $472.83 | Tope Prima 2 SM: $
+                {formatMXN(results.topePrimaAntiguedad)}
+              </span>
+            </div>
+
+            {/* Tarjeta Principal de Recibo */}
+            <div
+              className="p-6 rounded-2xl border space-y-6"
+              style={{
+                backgroundColor: 'var(--section-light)',
+                borderColor: 'var(--border-strong)',
+                boxShadow: '0 4px 12px -2px var(--shadow)'
+              }}
+            >
+              {/* Encabezado del recibo */}
+              <div className="flex items-start justify-between">
+                <div>
+                  <span
+                    className="block text-[11px] font-bold uppercase tracking-wider"
+                    style={{ color: 'var(--gray)' }}
+                  >
+                    {activeTab === 'finiquito'
+                      ? 'FINIQUITO ESTIMADO LFT'
+                      : 'LIQUIDACIÓN ESTIMADA LFT'}
+                  </span>
+                  <h3 className="text-xl font-extrabold" style={{ color: 'var(--main-text)' }}>
+                    Resumen de {activeTab === 'finiquito' ? 'Finiquito' : 'Liquidación'}
+                  </h3>
+                </div>
+                <span
+                  className="text-xs font-bold px-2.5 py-1 rounded-full border tabular-nums"
+                  style={{
+                    backgroundColor: 'var(--main-bg)',
+                    borderColor: 'var(--brackets)',
+                    color: 'var(--labels)'
+                  }}
+                >
+                  {results.añosAntiguedad.toFixed(2)} años
+                </span>
+              </div>
+
+              {/* 2 Cajas Comparativas: Salario Diario Base vs SDI Integrado */}
+              <div className="grid grid-cols-2 gap-3">
+                <div
+                  className="p-3.5 rounded-xl border"
+                  style={{
+                    backgroundColor: 'var(--main-bg)',
+                    borderColor: 'var(--brackets)'
+                  }}
+                >
+                  <span className="block text-[11px] font-semibold" style={{ color: 'var(--gray)' }}>
+                    Salario Diario Base
+                  </span>
+                  <span
+                    className="block text-lg font-extrabold mt-0.5 tabular-nums"
+                    style={{ color: 'var(--main-text)' }}
+                  >
+                    ${formatMXN(salarioDiario)}
+                  </span>
+                  <span className="block text-[11px] mt-0.5 tabular-nums" style={{ color: 'var(--gray)' }}>
+                    {results.totalExtrasDiarios > 0
+                      ? `Con extras: $${formatMXN(results.salarioDiarioConExtras)}/día`
+                      : `Mensual: $${formatMXN(salarioDiario * 30)}`}
+                  </span>
                 </div>
 
-                <div className="space-y-3 pt-4">
-                  <button
-                    onClick={descargarReporte}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 font-semibold rounded-md transition-colors hover:opacity-90"
-                    style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                <div
+                  className="p-3.5 rounded-xl border"
+                  style={{
+                    backgroundColor: 'var(--blue-bg)',
+                    borderColor: 'var(--blue-border)'
+                  }}
+                >
+                  <span
+                    className="block text-[11px] font-semibold"
+                    style={{ color: 'var(--blue-text)' }}
                   >
-                    <Download className="h-4 w-4" />
-                    Descargar Reporte (.TXT)
-                  </button>
-                  <button
-                    onClick={() => setShowDetails(!showDetails)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 font-semibold rounded-md transition-colors hover:opacity-90 border"
-                    style={{ borderColor: 'var(--btn)', color: 'var(--main-title)' }}
+                    SDI Integrado (Art. 84)
+                  </span>
+                  <span
+                    className="block text-lg font-extrabold mt-0.5 tabular-nums"
+                    style={{ color: 'var(--blue-text)' }}
                   >
-                    <span className="text-sm">📊</span>
-                    {showDetails ? 'Ocultar Fórmulas y Detalles' : 'Ver Fórmulas y Detalles'}
-                  </button>
+                    ${formatMXN(results.salarioDiarioIntegrado)}
+                  </span>
+                  <span
+                    className="block text-[11px] mt-0.5 tabular-nums"
+                    style={{ color: 'var(--labels)' }}
+                  >
+                    +Aguinaldo +Prima Vac. {results.totalExtrasDiarios > 0 ? '+Extras' : ''}
+                  </span>
                 </div>
               </div>
 
-              {/* Sección de Detalles de Fórmulas */}
-              {showDetails && (
+              {/* Barra de Composición de Liquidación */}
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs font-semibold">
+                  <span style={{ color: 'var(--labels)' }}>Composición del Cálculo</span>
+                  <span className="tabular-nums" style={{ color: 'var(--main-text)' }}>
+                    100% Total
+                  </span>
+                </div>
                 <div
-                  className="mt-6 p-4 rounded-lg border"
-                  style={{ backgroundColor: 'var(--card-code)', borderColor: 'var(--brackets)' }}
+                  className="h-2.5 w-full rounded-full overflow-hidden flex"
+                  style={{ backgroundColor: 'var(--main-bg-90)' }}
                 >
-                  <h4 className="text-base font-semibold mb-3" style={{ color: 'var(--main-text)' }}>
-                    📊 Desglose de Fórmulas Legales
-                  </h4>
-                  <div className="space-y-3 text-xs">
-                    <div
-                      className="p-3 rounded"
-                      style={{ backgroundColor: 'var(--main-bg-90)', color: 'var(--main-text)' }}
-                    >
-                      <strong>Salario Diario Integrado (Arts. 84 y 89 LFT):</strong>
-                      <p style={{ color: 'var(--labels)' }}>
-                        ${salarioDiario.toFixed(2)} (SD) + ${results.cuotaDiariaAguinaldo.toFixed(2)}{' '}
-                        (aguinaldo diario) + ${results.cuotaDiariaPrimaVacacional.toFixed(2)} (prima
-                        vac. diaria)
-                        {results.totalExtrasDiarios > 0
-                          ? ` + $${results.totalExtrasDiarios.toFixed(2)} (extras)`
-                          : ''}{' '}
-                        = <strong>${results.salarioDiarioIntegrado.toFixed(2)}</strong>
-                      </p>
-                    </div>
+                  <div
+                    style={{
+                      width: `${pctFiniquito}%`,
+                      backgroundColor: '#0D9488'
+                    }}
+                    title={`Finiquito: ${pctFiniquito}%`}
+                  />
+                  <div
+                    style={{
+                      width: `${pctPrima}%`,
+                      backgroundColor: '#1E3A8A'
+                    }}
+                    title={`Prima de Antigüedad: ${pctPrima}%`}
+                  />
+                  <div
+                    style={{
+                      width: `${pctIndemnizacion}%`,
+                      backgroundColor: '#3B82F6'
+                    }}
+                    title={`Indemnización: ${pctIndemnizacion}%`}
+                  />
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 text-[11px] font-medium tabular-nums" style={{ color: 'var(--labels)' }}>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-[#0D9488]"></span>
+                    Finiquito: {pctFiniquito}%
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-[#1E3A8A]"></span>
+                    Prima Ant.: {pctPrima}%
+                  </span>
+                  {activeTab === 'indemnizacion' && (
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[#3B82F6]"></span>
+                      Indemniz.: {pctIndemnizacion}%
+                    </span>
+                  )}
+                </div>
+              </div>
 
-                    <div
-                      className="p-3 rounded"
-                      style={{ backgroundColor: 'var(--main-bg-90)', color: 'var(--main-text)' }}
-                    >
-                      <strong>Aguinaldo Proporcional (Art. 87 LFT):</strong>
-                      <p style={{ color: 'var(--labels)' }}>
-                        ({diasAguinaldo} días ÷ 365) × {diasTrabajadosAnio} días × $
-                        {results.salarioDiarioConExtras.toFixed(2)}{' '}
-                        {results.totalExtrasDiarios > 0 ? '(SD + extras)' : '(SD)'} = $
-                        {results.aguinaldo.toFixed(2)}
-                      </p>
-                    </div>
+              {/* Desglose 1: Prestaciones Devengadas (Finiquito) */}
+              <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--brackets)' }}>
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
+                  <span style={{ color: 'var(--main-title)' }}>
+                    Prestaciones Devengadas (Finiquito)
+                  </span>
+                  <span className="tabular-nums" style={{ color: 'var(--gray)' }}>
+                    Subtotal: ${formatMXN(results.subtotalDevengado)}
+                  </span>
+                </div>
 
-                    <div
-                      className="p-3 rounded"
-                      style={{ backgroundColor: 'var(--main-bg-90)', color: 'var(--main-text)' }}
-                    >
-                      <strong>Vacaciones Proporcionales (Arts. 76 y 79 LFT):</strong>
-                      <p style={{ color: 'var(--labels)' }}>
-                        ({diasVacaciones} días ÷ 365) × {diasVacacionesTrabajados} días × $
-                        {results.salarioDiarioConExtras.toFixed(2)}{' '}
-                        {results.totalExtrasDiarios > 0 ? '(SD + extras)' : '(SD)'} = $
-                        {results.vacaciones.toFixed(2)}
-                      </p>
-                    </div>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between items-center">
+                    <span style={{ color: 'var(--labels)' }}>
+                      Aguinaldo proporcional ({diasTrabajadosAnio} días)
+                    </span>
+                    <span className="font-bold tabular-nums" style={{ color: 'var(--main-text)' }}>
+                      ${formatMXN(results.aguinaldo)}
+                    </span>
+                  </div>
 
-                    <div
-                      className="p-3 rounded"
-                      style={{ backgroundColor: 'var(--main-bg-90)', color: 'var(--main-text)' }}
-                    >
-                      <strong>Prima Vacacional (Art. 80 LFT):</strong>
-                      <p style={{ color: 'var(--labels)' }}>
-                        ${results.vacaciones.toFixed(2)} × 25% = ${results.primaVacacional.toFixed(2)}
-                      </p>
-                    </div>
+                  <div className="flex justify-between items-center">
+                    <span style={{ color: 'var(--labels)' }}>
+                      Vacaciones proporcionales ({diasVacaciones} días)
+                    </span>
+                    <span className="font-bold tabular-nums" style={{ color: 'var(--main-text)' }}>
+                      ${formatMXN(results.vacaciones)}
+                    </span>
+                  </div>
 
-                    {diasTrabajadosNoPagados > 0 && (
-                      <div
-                        className="p-3 rounded"
-                        style={{ backgroundColor: 'var(--main-bg-90)', color: 'var(--main-text)' }}
+                  <div className="flex justify-between items-center">
+                    <span style={{ color: 'var(--labels)' }}>Prima vacacional legal (25%)</span>
+                    <span className="font-bold tabular-nums" style={{ color: 'var(--main-text)' }}>
+                      ${formatMXN(results.primaVacacional)}
+                    </span>
+                  </div>
+
+                  {diasTrabajadosNoPagados > 0 && (
+                    <div className="flex justify-between items-center">
+                      <span style={{ color: 'var(--labels)' }}>
+                        Días trabajados no pagados ({diasTrabajadosNoPagados} días)
+                      </span>
+                      <span
+                        className="font-bold tabular-nums"
+                        style={{ color: 'var(--main-text)' }}
                       >
-                        <strong>Días Trabajados No Pagados (Art. 82 LFT):</strong>
-                        <p style={{ color: 'var(--labels)' }}>
-                          {diasTrabajadosNoPagados} días × ${results.salarioDiarioConExtras.toFixed(2)} = $
-                          {results.diasNoPagados.toFixed(2)}
-                        </p>
+                        ${formatMXN(results.diasNoPagados)}
+                      </span>
+                    </div>
+                  )}
+
+                  {activeTab === 'finiquito' && (
+                    <div className="flex justify-between items-center pt-1">
+                      <span style={{ color: 'var(--labels)' }}>
+                        Prima de antigüedad{' '}
+                        {results.aplicaPrimaEnFiniquito ? '(≥ 15 años)' : '(< 15 años no aplica)'}
+                      </span>
+                      <span
+                        className="font-bold tabular-nums"
+                        style={{ color: 'var(--main-text)' }}
+                      >
+                        ${formatMXN(results.primaAntiguedadFiniquito)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Desglose 2: Indemnizaciones (Solo en pestaña Indemnización) */}
+              {activeTab === 'indemnizacion' && (
+                <div
+                  className="space-y-2.5 pt-3 border-t"
+                  style={{ borderColor: 'var(--brackets)' }}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
+                    <span style={{ color: 'var(--main-title)' }}>
+                      {tipoAccion === 'despido_ordinario'
+                        ? 'Indemnizaciones Art. 48 LFT'
+                        : 'Indemnizaciones Art. 50 LFT'}
+                    </span>
+                    <span className="tabular-nums" style={{ color: 'var(--gray)' }}>
+                      Subtotal: ${formatMXN(subtotalIndemnizaciones)}
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 text-sm">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <span className="block" style={{ color: 'var(--labels)' }}>
+                          Prima de antigüedad (Art. 162)
+                        </span>
+                        <span
+                          className="block text-[11px] tabular-nums"
+                          style={{ color: 'var(--gray)' }}
+                        >
+                          Base topada: ${formatMXN(results.salarioBasePrimaAntiguedad)} × 12d ×{' '}
+                          {results.añosAntiguedad.toFixed(2)}a
+                        </span>
+                      </div>
+                      <span
+                        className="font-bold tabular-nums"
+                        style={{ color: 'var(--main-text)' }}
+                      >
+                        ${formatMXN(results.primaAntiguedad)}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <span className="block" style={{ color: 'var(--labels)' }}>
+                          Indemnización Constitucional
+                        </span>
+                        <span
+                          className="block text-[11px] tabular-nums"
+                          style={{ color: 'var(--gray)' }}
+                        >
+                          90 días de SDI (${formatMXN(results.salarioDiarioIntegrado)}/día)
+                        </span>
+                      </div>
+                      <span
+                        className="font-bold tabular-nums"
+                        style={{ color: 'var(--main-text)' }}
+                      >
+                        ${formatMXN(results.indemnizacion90)}
+                      </span>
+                    </div>
+
+                    {tipoAccion === 'despido_ordinario' ? (
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <span className="block" style={{ color: 'var(--labels)' }}>
+                            Parámetro Conciliación (45 días)
+                          </span>
+                          <span
+                            className="block text-[11px] tabular-nums"
+                            style={{ color: 'var(--gray)' }}
+                          >
+                            45 días de SDI (${formatMXN(results.salarioDiarioIntegrado)}/día)
+                          </span>
+                        </div>
+                        <span
+                          className="font-semibold tabular-nums"
+                          style={{ color: 'var(--gray)' }}
+                        >
+                          ${formatMXN(results.indemnizacion45)}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <span className="block" style={{ color: 'var(--labels)' }}>
+                            Indemnización 20 días por año
+                          </span>
+                          <span
+                            className="block text-[11px] tabular-nums"
+                            style={{ color: 'var(--gray)' }}
+                          >
+                            Art. 50 fracc. II (20d × {results.añosAntiguedad.toFixed(2)}a × SDI)
+                          </span>
+                        </div>
+                        <span
+                          className="font-bold tabular-nums"
+                          style={{ color: 'var(--main-text)' }}
+                        >
+                          ${formatMXN(results.indemnizacion20DiasPorAnio)}
+                        </span>
                       </div>
                     )}
+                  </div>
+                </div>
+              )}
 
-                    <div
-                      className="p-3 rounded"
-                      style={{ backgroundColor: 'var(--main-bg-90)', color: 'var(--main-text)' }}
-                    >
-                      <strong>Prima de Antigüedad (Arts. 162, 485 y 486 LFT):</strong>
-                      <p style={{ color: 'var(--labels)' }}>
-                        Base topada a 2 SM ($
-                        {results.topePrimaAntiguedad.toFixed(2)}): $
-                        {results.salarioBasePrimaAntiguedad.toFixed(2)}
-                      </p>
-                      <p style={{ color: 'var(--labels)' }}>
-                        (12 ÷ 365) × {diasTrabajados} días × $
-                        {results.salarioBasePrimaAntiguedad.toFixed(2)} = $
-                        {(activeTab === 'finiquito'
+              {/* GRAN TOTAL BANNER (Emerald Teal Box) */}
+              <div
+                className="p-5 rounded-2xl border space-y-2"
+                style={{
+                  backgroundColor: 'var(--teal-bg)',
+                  borderColor: 'var(--teal-border)'
+                }}
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-xs font-extrabold uppercase tracking-wider"
+                    style={{ color: 'var(--teal-dark)' }}
+                  >
+                    Gran Total Bruto a Recibir
+                  </span>
+                  <span
+                    className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                    style={{
+                      backgroundColor: '#0D9488',
+                      color: '#FFFFFF'
+                    }}
+                  >
+                    LFT 2026
+                  </span>
+                </div>
+
+                <div
+                  className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums"
+                  style={{ color: 'var(--teal-dark)' }}
+                >
+                  ${formatMXN(totalReferencia)}{' '}
+                  <span className="text-base font-bold">MXN</span>
+                </div>
+
+                {activeTab === 'indemnizacion' && tipoAccion === 'despido_ordinario' && (
+                  <div
+                    className="pt-2 border-t flex items-center justify-between text-xs font-bold tabular-nums"
+                    style={{
+                      borderColor: 'var(--teal-border)',
+                      color: 'var(--main-text)'
+                    }}
+                  >
+                    <span>Total estimado en Conciliación (45 días):</span>
+                    <span>${formatMXN(results.totalConciliacion45)} MXN</span>
+                  </div>
+                )}
+
+                <p className="text-[11px]" style={{ color: 'var(--labels)' }}>
+                  Monto bruto estimado conforme a la LFT (sujeto a exenciones y retenciones de ISR
+                  aplicables).
+                </p>
+              </div>
+
+              {/* Alerta Ámbar en el Recibo para Rescisión */}
+              {activeTab === 'indemnizacion' && tipoAccion === 'rescision_patron' && (
+                <div
+                  className="p-3.5 rounded-xl border flex items-start gap-2.5 text-xs"
+                  style={{
+                    backgroundColor: 'var(--amber-bg)',
+                    borderColor: 'var(--amber-border)',
+                    color: 'var(--amber-text)'
+                  }}
+                >
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Aviso procesal:</strong> La rescisión por Art. 51 LFT requiere acreditar
+                    la falta grave del patrón y solicitar conciliación/demanda dentro de los{' '}
+                    <strong>30 días naturales</strong> siguientes (Art. 52 LFT).
+                  </span>
+                </div>
+              )}
+
+              {/* Botones de Acción */}
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={descargarReporte}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3.5 font-bold rounded-xl transition-colors hover:opacity-95 cursor-pointer text-sm"
+                  style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                >
+                  <Download className="h-4 w-4" />
+                  Descargar Reporte Legal (.TXT)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowDetails(!showDetails)}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
+                  style={{
+                    backgroundColor: 'var(--main-bg)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--main-text)'
+                  }}
+                >
+                  <Calculator className="h-4 w-4" style={{ color: 'var(--main-title)' }} />
+                  {showDetails
+                    ? 'Ocultar desglose matemático de fórmulas'
+                    : 'Ver desglose matemático de fórmulas'}
+                </button>
+              </div>
+
+              {/* Desglose Matemático Expandible */}
+              {showDetails && (
+                <div
+                  className="p-4 rounded-xl border space-y-3 text-xs tabular-nums"
+                  style={{
+                    backgroundColor: 'var(--main-bg)',
+                    borderColor: 'var(--brackets)'
+                  }}
+                >
+                  <h4 className="font-bold text-sm" style={{ color: 'var(--main-text)' }}>
+                    Desglose Matemático de Fórmulas LFT
+                  </h4>
+
+                  <div
+                    className="p-3 rounded-lg border"
+                    style={{
+                      backgroundColor: 'var(--section-light)',
+                      borderColor: 'var(--brackets)'
+                    }}
+                  >
+                    <strong style={{ color: 'var(--main-title)' }}>
+                      Salario Diario Integrado (Arts. 84 y 89 LFT):
+                    </strong>
+                    <p className="mt-1" style={{ color: 'var(--labels)' }}>
+                      ${formatMXN(salarioDiario)} (SD) + ${formatMXN(results.cuotaDiariaAguinaldo)}{' '}
+                      (aguinaldo diario) + ${formatMXN(results.cuotaDiariaPrimaVacacional)} (prima
+                      vac. diaria)
+                      {results.totalExtrasDiarios > 0
+                        ? ` + $${formatMXN(results.totalExtrasDiarios)} (extras)`
+                        : ''}{' '}
+                      = <strong>${formatMXN(results.salarioDiarioIntegrado)}</strong>
+                    </p>
+                  </div>
+
+                  <div
+                    className="p-3 rounded-lg border"
+                    style={{
+                      backgroundColor: 'var(--section-light)',
+                      borderColor: 'var(--brackets)'
+                    }}
+                  >
+                    <strong style={{ color: 'var(--main-title)' }}>
+                      Aguinaldo Proporcional (Art. 87 LFT):
+                    </strong>
+                    <p className="mt-1" style={{ color: 'var(--labels)' }}>
+                      ({diasAguinaldo} ÷ 365) × {diasTrabajadosAnio} días × $
+                      {formatMXN(results.salarioDiarioConExtras)} = $
+                      {formatMXN(results.aguinaldo)}
+                    </p>
+                  </div>
+
+                  <div
+                    className="p-3 rounded-lg border"
+                    style={{
+                      backgroundColor: 'var(--section-light)',
+                      borderColor: 'var(--brackets)'
+                    }}
+                  >
+                    <strong style={{ color: 'var(--main-title)' }}>
+                      Vacaciones y Prima Vacacional (Arts. 76, 79 y 80 LFT):
+                    </strong>
+                    <p className="mt-1" style={{ color: 'var(--labels)' }}>
+                      Vacaciones: ({diasVacaciones} ÷ 365) × {diasVacacionesTrabajados} días × $
+                      {formatMXN(results.salarioDiarioConExtras)} = $
+                      {formatMXN(results.vacaciones)}
+                    </p>
+                    <p style={{ color: 'var(--labels)' }}>
+                      Prima Vacacional (25%): ${formatMXN(results.vacaciones)} × 0.25 = $
+                      {formatMXN(results.primaVacacional)}
+                    </p>
+                  </div>
+
+                  <div
+                    className="p-3 rounded-lg border"
+                    style={{
+                      backgroundColor: 'var(--section-light)',
+                      borderColor: 'var(--brackets)'
+                    }}
+                  >
+                    <strong style={{ color: 'var(--main-title)' }}>
+                      Prima de Antigüedad (Arts. 162, 485 y 486 LFT):
+                    </strong>
+                    <p className="mt-1" style={{ color: 'var(--labels)' }}>
+                      (12 ÷ 365) × {diasTrabajados} días × $
+                      {formatMXN(results.salarioBasePrimaAntiguedad)} (tope 2 SM) = $
+                      {formatMXN(
+                        activeTab === 'finiquito'
                           ? results.primaAntiguedadFiniquito
                           : results.primaAntiguedad
-                        ).toFixed(2)}
+                      )}
+                    </p>
+                  </div>
+
+                  {activeTab === 'indemnizacion' && (
+                    <div
+                      className="p-3 rounded-lg border space-y-1"
+                      style={{
+                        backgroundColor: 'var(--section-light)',
+                        borderColor: 'var(--brackets)'
+                      }}
+                    >
+                      <strong style={{ color: 'var(--main-title)' }}>
+                        Indemnizaciones (Arts. 48 y 50 LFT):
+                      </strong>
+                      <p style={{ color: 'var(--labels)' }}>
+                        90 días Constitucionales: 90 × ${formatMXN(results.salarioDiarioIntegrado)}{' '}
+                        = ${formatMXN(results.indemnizacion90)}
                       </p>
-                      {activeTab === 'finiquito' && !results.aplicaPrimaEnFiniquito && (
-                        <p className="mt-1" style={{ color: 'var(--subtitle)' }}>
-                          * En renuncia voluntaria solo aplica a partir de 15 años cumplidos (tienes{' '}
-                          {results.añosAntiguedad.toFixed(1)} años).
+                      {tipoAccion === 'despido_ordinario' ? (
+                        <p style={{ color: 'var(--labels)' }}>
+                          45 días Conciliación: 45 × ${formatMXN(results.salarioDiarioIntegrado)} =
+                          ${formatMXN(results.indemnizacion45)}
+                        </p>
+                      ) : (
+                        <p style={{ color: 'var(--labels)' }}>
+                          20 días por año: (20 ÷ 365) × {diasTrabajados} días × $
+                          {formatMXN(results.salarioDiarioIntegrado)} = $
+                          {formatMXN(results.indemnizacion20DiasPorAnio)}
                         </p>
                       )}
                     </div>
-
-                    {activeTab === 'indemnizacion' && (
-                      <>
-                        {tipoAccion === 'despido_ordinario' ? (
-                          <>
-                            <div
-                              className="p-3 rounded"
-                              style={{
-                                backgroundColor: 'var(--main-bg-90)',
-                                color: 'var(--main-text)'
-                              }}
-                            >
-                              <strong>Indemnización Conciliación (45 días):</strong>
-                              <p style={{ color: 'var(--labels)' }}>
-                                45 días × ${results.salarioDiarioIntegrado.toFixed(2)} (SDI) = $
-                                {results.indemnizacion45.toFixed(2)}
-                              </p>
-                            </div>
-                            <div
-                              className="p-3 rounded"
-                              style={{
-                                backgroundColor: 'var(--main-bg-90)',
-                                color: 'var(--main-text)'
-                              }}
-                            >
-                              <strong>Indemnización Constitucional (90 días - Art. 48 LFT):</strong>
-                              <p style={{ color: 'var(--labels)' }}>
-                                90 días × ${results.salarioDiarioIntegrado.toFixed(2)} (SDI) = $
-                                {results.indemnizacion90.toFixed(2)}
-                              </p>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <div
-                              className="p-3 rounded"
-                              style={{
-                                backgroundColor: 'var(--main-bg-90)',
-                                color: 'var(--main-text)'
-                              }}
-                            >
-                              <strong>
-                                Indemnización Constitucional (90 días - Art. 50 fracc. III LFT):
-                              </strong>
-                              <p style={{ color: 'var(--labels)' }}>
-                                90 días × ${results.salarioDiarioIntegrado.toFixed(2)} (SDI) = $
-                                {results.indemnizacion90.toFixed(2)}
-                              </p>
-                            </div>
-                            <div
-                              className="p-3 rounded"
-                              style={{
-                                backgroundColor: 'var(--main-bg-90)',
-                                color: 'var(--main-text)'
-                              }}
-                            >
-                              <strong>
-                                20 días por año de servicios (Art. 50 fracc. II LFT):
-                              </strong>
-                              <p style={{ color: 'var(--labels)' }}>
-                                (20 ÷ 365) × {diasTrabajados} días × $
-                                {results.salarioDiarioIntegrado.toFixed(2)} (SDI) = $
-                                {results.indemnizacion20DiasPorAnio.toFixed(2)}
-                              </p>
-                            </div>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </div>
+                  )}
                 </div>
               )}
             </div>
