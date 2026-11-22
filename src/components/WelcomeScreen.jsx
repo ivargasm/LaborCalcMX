@@ -26,7 +26,8 @@ const VACACIONES_TABULADOR = [
 ];
 
 const WelcomeScreen = () => {
-  const { startWithScenario } = useStore();
+  const { startWithScenario, salariosMinimosVigentes } = useStore();
+  const { anio, general, zlfn, actualizadoDesdeApi } = salariosMinimosVigentes;
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--main-bg)' }}>
@@ -158,13 +159,13 @@ const WelcomeScreen = () => {
                     className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider"
                     style={{ color: 'var(--gray)' }}
                   >
-                    SMG 2026
+                    SMG {anio} {actualizadoDesdeApi ? '• Banxico' : ''}
                   </span>
                   <span
                     className="block text-sm sm:text-lg font-extrabold mt-0.5 tabular-nums"
                     style={{ color: 'var(--main-text)' }}
                   >
-                    $315.04{' '}
+                    ${general.toFixed(2)}{' '}
                     <span className="text-[11px] font-medium" style={{ color: 'var(--gray)' }}>
                       /día
                     </span>
@@ -183,13 +184,13 @@ const WelcomeScreen = () => {
                     className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider"
                     style={{ color: 'var(--gray)' }}
                   >
-                    ZLFN 2026
+                    ZLFN {anio}
                   </span>
                   <span
                     className="block text-sm sm:text-lg font-extrabold mt-0.5 tabular-nums"
                     style={{ color: 'var(--main-text)' }}
                   >
-                    $472.83{' '}
+                    ${zlfn.toFixed(2)}{' '}
                     <span className="text-[11px] font-medium" style={{ color: 'var(--gray)' }}>
                       /día
                     </span>

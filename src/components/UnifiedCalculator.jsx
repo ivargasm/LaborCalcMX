@@ -149,7 +149,7 @@ const SITUACIONES = [
 ];
 
 const UnifiedCalculator = () => {
-  const { setCurrentStep, initialScenario } = useStore();
+  const { setCurrentStep, initialScenario, salariosMinimosVigentes } = useStore();
   const [activeTab, setActiveTab] = useState(
     initialScenario && initialScenario !== 'finiquito' ? 'indemnizacion' : 'finiquito'
   );
@@ -163,8 +163,13 @@ const UnifiedCalculator = () => {
   const [fechaFin, setFechaFin] = useState('');
   const [diasAguinaldo, setDiasAguinaldo] = useState(15);
   const [diasVacaciones, setDiasVacaciones] = useState(12);
-  const [salarioMinimo, setSalarioMinimo] = useState(315.04);
+  const [salarioMinimo, setSalarioMinimo] = useState(salariosMinimosVigentes.general);
   const [diasTrabajadosNoPagados, setDiasTrabajadosNoPagados] = useState(0);
+
+  // Sincronizar salario mínimo general cuando se resuelve la consulta a la API de Banxico
+  useEffect(() => {
+    setSalarioMinimo(salariosMinimosVigentes.general);
+  }, [salariosMinimosVigentes.general]);
 
   // Supuesto en la pestaña Indemnización:
   // 'despido_ordinario' | 'negativa_reinstalacion' | 'rescision_patron'
@@ -1274,7 +1279,7 @@ ${
                     </p>
                   </div>
 
-                  {/* Zona Salarial 2026 */}
+                  {/* Zona Salarial Vigente */}
                   <div
                     className="p-3.5 rounded-xl border space-y-2"
                     style={{
@@ -1282,42 +1287,112 @@ ${
                       borderColor: 'var(--brackets)'
                     }}
                   >
-                    <span className="block text-xs font-bold" style={{ color: 'var(--labels)' }}>
-                      Zona Salarial 2026
-                    </span>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="block text-xs font-bold" style={{ color: 'var(--labels)' }}>
+                        Zona Salarial {salariosMinimosVigentes.anio}
+                      </span>
+                      <span
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor: salariosMinimosVigentes.actualizadoDesdeApi
+                            ? 'var(--teal-pill)'
+                            : 'var(--blue-bg)',
+                          color: salariosMinimosVigentes.actualizadoDesdeApi
+                            ? 'var(--teal-dark)'
+                            : 'var(--blue-text)'
+                        }}
+                      >
+                        {salariosMinimosVigentes.actualizadoDesdeApi ? 'Banxico SIE' : 'CONASAMI'}
+                      </span>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
-                        onClick={() => setSalarioMinimo(315.04)}
+                        onClick={() => setSalarioMinimo(salariosMinimosVigentes.general)}
                         className="px-2 py-1.5 rounded-md text-[11px] font-bold border transition-colors cursor-pointer tabular-nums"
                         style={{
                           backgroundColor:
-                            salarioMinimo === 315.04 ? 'var(--btn)' : 'var(--section-light)',
-                          color: salarioMinimo === 315.04 ? 'var(--btn-text)' : 'var(--main-text)',
+                            salarioMinimo === salariosMinimosVigentes.general
+                              ? 'var(--btn)'
+                              : 'var(--section-light)',
+                          color:
+                            salarioMinimo === salariosMinimosVigentes.general
+                              ? 'var(--btn-text)'
+                              : 'var(--main-text)',
                           borderColor:
-                            salarioMinimo === 315.04 ? 'var(--btn)' : 'var(--border-strong)'
+                            salarioMinimo === salariosMinimosVigentes.general
+                              ? 'var(--btn)'
+                              : 'var(--border-strong)'
                         }}
                       >
-                        General $315
+                        General ${salariosMinimosVigentes.general.toFixed(2)}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setSalarioMinimo(472.83)}
+                        onClick={() => setSalarioMinimo(salariosMinimosVigentes.zlfn)}
                         className="px-2 py-1.5 rounded-md text-[11px] font-bold border transition-colors cursor-pointer tabular-nums"
                         style={{
                           backgroundColor:
-                            salarioMinimo === 472.83 ? 'var(--btn)' : 'var(--section-light)',
-                          color: salarioMinimo === 472.83 ? 'var(--btn-text)' : 'var(--main-text)',
+                            salarioMinimo === salariosMinimosVigentes.zlfn
+                              ? 'var(--btn)'
+                              : 'var(--section-light)',
+                          color:
+                            salarioMinimo === salariosMinimosVigentes.zlfn
+                              ? 'var(--btn-text)'
+                              : 'var(--main-text)',
                           borderColor:
-                            salarioMinimo === 472.83 ? 'var(--btn)' : 'var(--border-strong)'
+                            salarioMinimo === salariosMinimosVigentes.zlfn
+                              ? 'var(--btn)'
+                              : 'var(--border-strong)'
                         }}
                       >
-                        ZLFN $472.83
+                        ZLFN ${salariosMinimosVigentes.zlfn.toFixed(2)}
                       </button>
                     </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-[11px]" style={{ color: 'var(--gray)' }}>
+                        SMG editable:
+                      </span>
+                      <div
+                        className="flex items-center border rounded-md overflow-hidden w-24"
+                        style={{
+                          backgroundColor: 'var(--section-light)',
+                          borderColor: 'var(--border-strong)'
+                        }}
+                      >
+                        <span
+                          className="px-1.5 py-0.5 text-[10px] font-bold border-r"
+                          style={{ color: 'var(--gray)', borderColor: 'var(--brackets)' }}
+                        >
+                          $
+                        </span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={salarioMinimo === 0 ? '' : salarioMinimo}
+                          onChange={(e) =>
+                            setSalarioMinimo(
+                              parseFloat(e.target.value) || salariosMinimosVigentes.general
+                            )
+                          }
+                          className="w-full px-1.5 py-0.5 text-xs font-bold outline-none tabular-nums"
+                          style={{ backgroundColor: 'transparent', color: 'var(--main-text)' }}
+                        />
+                      </div>
+                    </div>
+
                     <p className="text-[11px] tabular-nums" style={{ color: 'var(--gray)' }}>
                       Tope prima 2 SMG: ${formatMXN(results.topePrimaAntiguedad)}
                     </p>
+
+                    {salariosMinimosVigentes.desactualizado && (
+                      <p className="text-[10px] font-semibold" style={{ color: 'var(--amber-text)' }}>
+                        ⚠ Verifica el SMG del año en curso o configura VITE_BANXICO_TOKEN.
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -1537,7 +1612,7 @@ ${
 
           {/* RIGHT COLUMN: RECIBO DESGLOSADO LFT (5 cols on lg, Sticky) */}
           <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
-            {/* Pill superior de valores 2026 */}
+            {/* Pill superior de valores vigentes */}
             <div
               className="px-4 py-2 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 text-center tabular-nums"
               style={{
@@ -1548,7 +1623,9 @@ ${
             >
               <Scale className="h-3.5 w-3.5 shrink-0" />
               <span>
-                Valores 2026: SMG $315.04 | ZLFN $472.83 | Tope Prima 2 SM: $
+                Valores {salariosMinimosVigentes.anio}: SMG $
+                {salariosMinimosVigentes.general.toFixed(2)} | ZLFN $
+                {salariosMinimosVigentes.zlfn.toFixed(2)} | Tope Prima 2 SM: $
                 {formatMXN(results.topePrimaAntiguedad)}
               </span>
             </div>

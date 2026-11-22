@@ -6,7 +6,11 @@ import Disclaimer from './components/Disclaimer';
 import { BuyMeACoffeeButton } from './components/BuyMeACoffeeButton';
 
 function App() {
-  const { isDark, currentStep } = useStore();
+  const { isDark, currentStep, fetchSalariosMinimos } = useStore();
+
+  useEffect(() => {
+    fetchSalariosMinimos();
+  }, [fetchSalariosMinimos]);
 
   useEffect(() => {
     if (isDark) {
