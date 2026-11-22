@@ -4,7 +4,7 @@ import { BuyMeACoffeeButton } from './BuyMeACoffeeButton';
 import ThemeButton from './ThemeButton';
 
 const WelcomeScreen = () => {
-  const { setCurrentStep, isDark } = useStore();
+  const { setCurrentStep } = useStore();
 
   const features = [
     {
@@ -24,8 +24,8 @@ const WelcomeScreen = () => {
     },
     {
       icon: <Download className="h-8 w-8" />,
-      title: "Exportar a PDF",
-      description: "Genera un documento PDF con tus resultados para tus registros."
+      title: "Exportar Reporte",
+      description: "Genera un documento descargable con tus resultados y fundamento legal."
     }
   ];
 

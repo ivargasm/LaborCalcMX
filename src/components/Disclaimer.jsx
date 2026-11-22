@@ -1,8 +1,4 @@
-import { useStore } from '../store/useStore';
-
 const Disclaimer = () => {
-    const { isDark } = useStore();
-    
     return (
     <section className="mt-6 p-6 rounded-lg shadow-md border" style={{backgroundColor: 'var(--card-code)', borderColor: 'var(--details)'}}>
         <h2 className="text-lg font-semibold mb-2" style={{color: 'var(--main-title)'}}>

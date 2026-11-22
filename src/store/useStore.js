@@ -16,7 +16,7 @@ export const useStore = create((set, get) => ({
     salarioDiario: 0,
     diasAguinaldo: 15,
     diasVacaciones: 12,
-    salarioMinimo: 278.80,
+    salarioMinimo: 315.04,
   },
   
   updateSharedData: (data) => set((state) => ({
@@ -32,7 +32,7 @@ export const useStore = create((set, get) => ({
       salarioDiario: 0,
       diasAguinaldo: 15,
       diasVacaciones: 12,
-      salarioMinimo: 278.80,
+      salarioMinimo: 315.04,
     }
   }),
   
