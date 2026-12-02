@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Download,
@@ -15,7 +15,12 @@ import {
   Plus,
   Trash2,
   Calculator,
-  Zap
+  Zap,
+  Share2,
+  Copy,
+  MessageCircle,
+  ChevronDown,
+  Send
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
@@ -23,6 +28,13 @@ import {
   parseLocalDate,
   getDiasVacacionesPorAntiguedad
 } from '../hooks/useCalculos';
+import {
+  buildShareSummaryText,
+  copyTextToClipboard,
+  openWhatsAppShare,
+  nativeShareOrCopy
+} from '../utils/shareSummary';
+import { getTelegramWebApp, shareViaTelegram } from '../utils/telegram';
 import ThemeButton from './ThemeButton';
 
 const formatMXN = (value) => {
@@ -185,6 +197,25 @@ const UnifiedCalculator = () => {
 
   const [extras, setExtras] = useState([]);
   const [showDetails, setShowDetails] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState('');
+  const [isSummaryVisible, setIsSummaryVisible] = useState(false);
+  const summaryRef = useRef(null);
+  const isTelegram = Boolean(getTelegramWebApp());
+
+  // Observar si el panel de resumen ya está visible en pantalla (para ocultar la barra flotante móvil)
+  useEffect(() => {
+    const node = summaryRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsSummaryVisible(entry.isIntersecting);
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   // Cálculos automáticos de días
   const [diasTrabajados, setDiasTrabajados] = useState(0);
@@ -330,6 +361,57 @@ const UnifiedCalculator = () => {
     totalReferencia > 0 ? Math.max(0, 100 - pctFiniquito - pctPrima) : 0;
 
   const subtotalIndemnizaciones = montoPrimaBarra + montoIndemnizacionBarra;
+
+  const obtenerTextoCompartir = (options = {}) =>
+    buildShareSummaryText({
+      activeTab,
+      tipoAccion,
+      fechaInicio,
+      fechaFin,
+      diasTrabajados,
+      aniosCompletos,
+      salarioDiario,
+      diasVacaciones,
+      diasTrabajadosNoPagados,
+      results,
+      causalSeleccionadaObj,
+      ...options
+    });
+
+  const mostrarFeedbackCompartir = (mensaje) => {
+    setShareFeedback(mensaje);
+    window.setTimeout(() => setShareFeedback(''), 3200);
+  };
+
+  const handleCompartirResumen = async () => {
+    const text = obtenerTextoCompartir();
+    const title =
+      activeTab === 'finiquito'
+        ? 'Resumen de Finiquito — LaborCalcMX'
+        : 'Resumen de Liquidación — LaborCalcMX';
+    const outcome = await nativeShareOrCopy({ title, text });
+    if (outcome === 'copied') {
+      mostrarFeedbackCompartir('¡Resumen copiado al portapapeles!');
+    } else if (outcome === 'shared') {
+      mostrarFeedbackCompartir('¡Resumen compartido!');
+    }
+  };
+
+  const handleCompartirWhatsApp = async () => {
+    // Evitar http(s):// para sortear el bug de WhatsApp Desktop macOS que recorta el texto al detectar una URL
+    const textWhatsApp = obtenerTextoCompartir({ includeProtocolInUrl: false });
+    copyTextToClipboard(textWhatsApp).catch(() => {});
+    openWhatsAppShare(textWhatsApp);
+    mostrarFeedbackCompartir('Abriendo WhatsApp... (resumen también copiado al portapapeles)');
+  };
+
+  const handleCompartirTelegram = () => {
+    shareViaTelegram(obtenerTextoCompartir());
+  };
+
+  const scrollToSummary = () => {
+    summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const descargarReporte = () => {
     const fecha = new Date().toLocaleDateString('es-MX');
@@ -558,7 +640,7 @@ ${
   };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--main-bg)' }}>
+    <div className="min-h-screen pb-24 lg:pb-0" style={{ backgroundColor: 'var(--main-bg)' }}>
       {/* Top Navbar (Stitch Style) */}
       <header
         className="border-b sticky top-0 z-20 backdrop-blur-md"
@@ -1611,7 +1693,11 @@ ${
           </div>
 
           {/* RIGHT COLUMN: RECIBO DESGLOSADO LFT (5 cols on lg, Sticky) */}
-          <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+          <div
+            id="resumen-calculo"
+            ref={summaryRef}
+            className="lg:col-span-5 lg:sticky lg:top-20 space-y-4 scroll-mt-24"
+          >
             {/* Pill superior de valores vigentes */}
             <div
               className="px-4 py-2 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 text-center tabular-nums"
@@ -2027,6 +2113,64 @@ ${
                   Descargar Reporte Legal (.TXT)
                 </button>
 
+                {/* Fila de Compartición Rápida (WhatsApp / Telegram / Copiar) */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={isTelegram ? handleCompartirTelegram : handleCompartirWhatsApp}
+                    className="flex items-center justify-center gap-1.5 px-3 py-3 font-bold rounded-xl transition-colors hover:opacity-95 cursor-pointer text-xs text-white"
+                    style={{ backgroundColor: '#0D9488' }}
+                  >
+                    {isTelegram ? (
+                      <>
+                        <Send className="h-4 w-4 shrink-0" />
+                        <span>Enviar por Telegram</span>
+                      </>
+                    ) : (
+                      <>
+                        <MessageCircle className="h-4 w-4 shrink-0" />
+                        <span>WhatsApp</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCompartirResumen}
+                    className="flex items-center justify-center gap-1.5 px-3 py-3 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
+                    style={{
+                      backgroundColor: 'var(--blue-bg)',
+                      borderColor: 'var(--blue-border)',
+                      color: 'var(--blue-text)'
+                    }}
+                  >
+                    {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
+                      <>
+                        <Share2 className="h-4 w-4 shrink-0" />
+                        <span>Compartir</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4 shrink-0" />
+                        <span>Copiar resumen</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {shareFeedback && (
+                  <div
+                    className="px-3 py-2 rounded-lg text-center text-xs font-bold border"
+                    style={{
+                      backgroundColor: 'var(--teal-bg)',
+                      borderColor: 'var(--teal-border)',
+                      color: 'var(--teal-dark)'
+                    }}
+                  >
+                    {shareFeedback}
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setShowDetails(!showDetails)}
@@ -2172,6 +2316,59 @@ ${
           </div>
         </div>
       </div>
+
+      {/* Barra Flotante Móvil de Resumen en Tiempo Real (< lg) */}
+      {!isSummaryVisible && (
+        <div
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-4 py-3 backdrop-blur-md"
+          style={{
+            backgroundColor: 'var(--section-light)',
+            borderColor: 'var(--border-strong)',
+            boxShadow: '0 -6px 20px -4px var(--shadow)',
+            paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))'
+          }}
+        >
+          <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span
+                className="block text-[10px] font-bold uppercase tracking-wider truncate"
+                style={{ color: 'var(--gray)' }}
+              >
+                {activeTab === 'finiquito' ? 'Total Finiquito Bruto' : 'Total Liquidación Bruto'}
+              </span>
+              <span
+                className="block text-xl font-extrabold tracking-tight tabular-nums truncate"
+                style={{ color: 'var(--teal-dark)' }}
+              >
+                ${formatMXN(totalReferencia)}{' '}
+                <span className="text-xs font-bold">MXN</span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={isTelegram ? handleCompartirTelegram : handleCompartirWhatsApp}
+                className="p-2.5 rounded-xl text-white transition-opacity hover:opacity-95 cursor-pointer"
+                style={{ backgroundColor: '#0D9488' }}
+                title={isTelegram ? 'Compartir en Telegram' : 'Compartir por WhatsApp'}
+                aria-label={isTelegram ? 'Compartir en Telegram' : 'Compartir por WhatsApp'}
+              >
+                {isTelegram ? <Send className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={scrollToSummary}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-opacity hover:opacity-95 cursor-pointer"
+                style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+              >
+                <span>Ver desglose</span>
+                <ChevronDown className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

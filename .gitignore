@@ -31,3 +31,7 @@ dist-ssr
 
 # Build files
 build
+
+# Internal planning docs
+docs/roadmap.md
+

@@ -2,14 +2,60 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/jts.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Calculadora gratuita de liquidaciones laborales en México. Calcula finiquitos, indemnizaciones, aguinaldo, vacaciones y prima vacacional según la Ley Federal del Trabajo (LFT 2026)." />
-    <meta name="keywords" content="liquidación laboral, finiquito, indemnización, calculadora laboral, México, aguinaldo, vacaciones, prima vacacional, LFT 2026" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1E3A8A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="LaborCalcMX" />
+
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="alternate icon" href="/jts.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <title>LaborCalcMX - Calculadora de Finiquito e Indemnización (LFT 2026)</title>
+    <meta
+      name="description"
+      content="Calcula gratis tu finiquito, indemnización por despido injustificado o rescisión laboral en México conforme a la Ley Federal del Trabajo (LFT 2026) y salarios mínimos vigentes."
+    />
+    <meta
+      name="keywords"
+      content="liquidación laboral, finiquito, indemnización, calculadora laboral, México, aguinaldo, vacaciones dignas, prima vacacional, rescisión art 51, LFT 2026"
+    />
+
+    <!-- Open Graph / WhatsApp / Telegram / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:site_name" content="LaborCalcMX" />
+    <meta property="og:title" content="LaborCalcMX — Calculadora de Finiquito e Indemnización (LFT 2026)" />
+    <meta
+      property="og:description"
+      content="Conoce con exactitud cuánto te corresponde por ley en México antes de firmar tu baja o renuncia. Finiquito, despido (Art. 48) y rescisión (Art. 51 y 52 LFT)."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="LaborCalcMX — Calculadora Laboral LFT 2026" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LaborCalcMX — Calculadora de Finiquito e Indemnización (LFT 2026)" />
+    <meta
+      name="twitter:description"
+      content="Calcula gratis tu finiquito, liquidación por despido o rescisión laboral conforme a la LFT 2026."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <title>LaborCalcMX - Calculadora de Finiquito e Indemnización (LFT 2026)</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Telegram Mini App SDK (ligero, no bloqueante; inactivo fuera de Telegram) -->
+    <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
   </head>
   <body>
     <div id="root"></div>

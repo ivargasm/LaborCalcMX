@@ -1,24 +1,52 @@
 import { useEffect } from 'react';
 import { useStore } from './store/useStore';
+import {
+  initTelegramMiniApp,
+  syncTelegramThemeColors,
+  syncTelegramBackButton
+} from './utils/telegram';
 import WelcomeScreen from './components/WelcomeScreen';
 import UnifiedCalculator from './components/UnifiedCalculator';
 import Disclaimer from './components/Disclaimer';
 import { BuyMeACoffeeButton } from './components/BuyMeACoffeeButton';
 
 function App() {
-  const { isDark, currentStep, fetchSalariosMinimos } = useStore();
+  const { isDark, setIsDark, currentStep, setCurrentStep, fetchSalariosMinimos } = useStore();
 
+  // Inicializar datos de salarios mínimos y Telegram Mini App (si aplica)
   useEffect(() => {
     fetchSalariosMinimos();
-  }, [fetchSalariosMinimos]);
+    const cleanupTelegram = initTelegramMiniApp(setIsDark);
+    return () => {
+      cleanupTelegram?.();
+    };
+  }, [fetchSalariosMinimos, setIsDark]);
 
+  // Sincronizar tema claro/oscuro con DOM, barra de navegador (PWA) y Telegram Mini App
   useEffect(() => {
     if (isDark) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#0B1120' : '#1E3A8A');
+    }
+
+    syncTelegramThemeColors(isDark);
   }, [isDark]);
+
+  // Sincronizar botón nativo de regreso en Telegram Mini App
+  useEffect(() => {
+    const cleanupBack = syncTelegramBackButton(currentStep !== 'welcome', () => {
+      setCurrentStep('welcome');
+    });
+    return () => {
+      cleanupBack?.();
+    };
+  }, [currentStep, setCurrentStep]);
 
   // Pantalla de bienvenida
   if (currentStep === 'welcome') {
@@ -31,12 +59,13 @@ function App() {
 
   // Pantalla de cálculo
   return (
-    <main className="min-h-screen transition-colors duration-300" style={{ backgroundColor: 'var(--main-bg)' }}>
-      <section>
-        {currentStep === 'unified' && <UnifiedCalculator />}
-      </section>
+    <main
+      className="min-h-screen transition-colors duration-300"
+      style={{ backgroundColor: 'var(--main-bg)' }}
+    >
+      <section>{currentStep === 'unified' && <UnifiedCalculator />}</section>
 
-      <div className="max-w-7xl mx-auto px-6 pb-12">
+      <div className="max-w-7xl mx-auto px-6 pb-28 lg:pb-12">
         {/* Footer */}
         <Disclaimer />
 

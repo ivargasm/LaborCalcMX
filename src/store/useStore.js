@@ -7,6 +7,7 @@ import {
 export const useStore = create((set, get) => ({
   // Estado del tema
   isDark: false,
+  setIsDark: (isDark) => set({ isDark: Boolean(isDark) }),
   toggleTheme: () => set((state) => ({ isDark: !state.isDark })),
 
   // Estado del flujo de navegación
