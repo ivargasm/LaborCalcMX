@@ -63,13 +63,20 @@ export const buildShareSummaryText = ({
   }
 
   if (esFiniquito) {
+    const isrFin = results.isr?.finiquito;
     if (results.aplicaPrimaEnFiniquito) {
       lines.push(`- Prima de antigüedad (>= 15 años): $${formatMXN(results.primaAntiguedadFiniquito)}`);
     }
     lines.push(
       '',
-      `*TOTAL FINIQUITO ESTIMADO: $${formatMXN(results.totalFiniquito)} MXN*`
+      `*Total Bruto:* $${formatMXN(results.totalFiniquito)} MXN`
     );
+    if (isrFin) {
+      lines.push(
+        `*(-) ISR estimado (LISR 2026):* -$${formatMXN(isrFin.totalIsr)} MXN`,
+        `*TOTAL NETO FINIQUITO ESTIMADO: $${formatMXN(isrFin.totalNeto)} MXN*`
+      );
+    }
   } else {
     lines.push(
       '',
@@ -79,18 +86,28 @@ export const buildShareSummaryText = ({
     );
 
     if (tipoAccion === 'despido_ordinario') {
+      const isr45 = results.isr?.conciliacion45;
+      const isr90 = results.isr?.constitucional90;
       lines.push(
         `- Parámetro conciliación (45 días): $${formatMXN(results.indemnizacion45)}`,
         '',
-        `*Total estimado Conciliación (45 días):* $${formatMXN(results.totalConciliacion45)} MXN`,
-        `*TOTAL CONSTITUCIONAL (90 días): $${formatMXN(results.totalConstitucional90)} MXN*`
+        `*Conciliación (45 días):* Bruto $${formatMXN(results.totalConciliacion45)}${isr45 ? ` | Neto est. $${formatMXN(isr45.totalNeto)} MXN` : ''}`,
+        `*Constitucional (90 días):* Bruto $${formatMXN(results.totalConstitucional90)}${isr90 ? ` | ISR -$${formatMXN(isr90.totalIsr)}` : ''}`,
+        `*TOTAL NETO CONSTITUCIONAL: $${formatMXN(isr90 ? isr90.totalNeto : results.totalConstitucional90)} MXN*`
       );
     } else {
+      const isrComp = results.isr?.indemnizacionCompleta;
       lines.push(
         `- 20 días por año (Art. 50 fracc. II): $${formatMXN(results.indemnizacion20DiasPorAnio)}`,
         '',
-        `*TOTAL LIQUIDACIÓN ESTIMADA: $${formatMXN(results.totalIndemnizacionCompleta)} MXN*`
+        `*Total Bruto:* $${formatMXN(results.totalIndemnizacionCompleta)} MXN`
       );
+      if (isrComp) {
+        lines.push(
+          `*(-) ISR estimado (LISR 2026):* -$${formatMXN(isrComp.totalIsr)} MXN`,
+          `*TOTAL NETO LIQUIDACIÓN ESTIMADA: $${formatMXN(isrComp.totalNeto)} MXN*`
+        );
+      }
       if (tipoAccion === 'rescision_patron' && causalSeleccionadaObj) {
         lines.push(
           `*Causal:* ${causalSeleccionadaObj.titulo} (${causalSeleccionadaObj.fundamento}) - Sujeto a validación jurídica.`
@@ -101,7 +118,7 @@ export const buildShareSummaryText = ({
 
   lines.push(
     '',
-    `_Estimación bruta informativa conforme a la LFT vigente (antes de ISR)._`
+    `_Estimación informativa conforme a la LFT y LISR 2026 (exenciones en UMAs e ISR Art. 96)._`
   );
 
   if (appUrl) {

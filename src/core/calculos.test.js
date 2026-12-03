@@ -215,7 +215,10 @@ describe('generarReporteTxt', () => {
     });
 
     expect(txtFiniquito).toContain('REPORTE DE FINIQUITO');
-    expect(txtFiniquito).toContain(`TOTAL A RECIBIR: $${results.totalFiniquito.toFixed(2)}`);
+    expect(txtFiniquito).toContain(`TOTAL BRUTO: $${results.totalFiniquito.toFixed(2)}`);
+    expect(txtFiniquito).toContain(
+      `TOTAL NETO ESTIMADO A RECIBIR: $${results.isr.finiquito.totalNeto.toFixed(2)}`
+    );
 
     const txtRescision = generarReporteTxt({
       fecha: '01/12/2026',

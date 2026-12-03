@@ -25,6 +25,7 @@ export const useCalculos = (datos) => {
     diasVacaciones,
     diasVacacionesTrabajados,
     salarioMinimo,
+    umaDiaria,
     diasTrabajadosNoPagados,
     tipoAccion
   } = datos;
@@ -40,6 +41,7 @@ export const useCalculos = (datos) => {
         diasVacaciones,
         diasVacacionesTrabajados,
         salarioMinimo,
+        umaDiaria,
         diasTrabajadosNoPagados,
         tipoAccion
       }),
@@ -52,6 +54,7 @@ export const useCalculos = (datos) => {
       diasVacaciones,
       diasVacacionesTrabajados,
       salarioMinimo,
+      umaDiaria,
       diasTrabajadosNoPagados,
       tipoAccion
     ]

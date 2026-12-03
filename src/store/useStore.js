@@ -4,11 +4,40 @@ import {
   obtenerSalariosMinimosVigentes
 } from '../services/salarioMinimoService';
 
+const MODO_STORAGE_KEY = 'laborcalcmx_modo_app';
+
+const getInitialModo = () => {
+  try {
+    if (typeof window !== 'undefined') {
+      return window.localStorage.getItem(MODO_STORAGE_KEY) === 'profesional'
+        ? 'profesional'
+        : 'trabajador';
+    }
+  } catch {
+    // Ignorar errores de localStorage
+  }
+  return 'trabajador';
+};
+
 export const useStore = create((set, get) => ({
   // Estado del tema
   isDark: false,
   setIsDark: (isDark) => set({ isDark: Boolean(isDark) }),
   toggleTheme: () => set((state) => ({ isDark: !state.isDark })),
+
+  // Modo de interfaz: 'trabajador' (estándar) | 'profesional' (RH, Contadores y Abogados)
+  modoApp: getInitialModo(),
+  setModoApp: (modo) => {
+    const validModo = modo === 'profesional' ? 'profesional' : 'trabajador';
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(MODO_STORAGE_KEY, validModo);
+      }
+    } catch {
+      // Ignorar errores de localStorage
+    }
+    set({ modoApp: validModo });
+  },
 
   // Estado del flujo de navegación
   currentStep: 'welcome', // 'welcome', 'unified'

@@ -42,6 +42,7 @@ export const generarReporteTxt = ({
       .join('\n');
 
   if (activeTab === 'finiquito') {
+    const isrFin = results.isr?.finiquito;
     return `REPORTE DE FINIQUITO (RENUNCIA VOLUNTARIA / TERMINACIÓN ORDINARIA)
 ${'='.repeat(65)}
 
@@ -113,15 +114,27 @@ Nota sobre Prima de Antigüedad (Art. 162 fracc. III LFT):
 }
 RESUMEN TOTAL DE FINIQUITO:
 ${'='.repeat(30)}
-TOTAL A RECIBIR: $${results.totalFiniquito.toFixed(2)}
+TOTAL BRUTO: $${results.totalFiniquito.toFixed(2)}
+${
+  isrFin
+    ? `(-) ISR ESTIMADO (Arts. 93 y 96 LISR, UMA $${isrFin.umaDiaria.toFixed(2)}): -$${isrFin.totalIsr.toFixed(2)}
+    - Exento (UMAs): $${isrFin.totalExento.toFixed(2)} | Gravado: $${isrFin.totalGravado.toFixed(2)}
+TOTAL NETO ESTIMADO A RECIBIR: $${isrFin.totalNeto.toFixed(2)}`
+    : `TOTAL A RECIBIR: $${results.totalFiniquito.toFixed(2)}`
+}
 
 NOTAS LEGALES:
 ${'-'.repeat(30)}
-- Cálculo apegado a los artículos 76, 79, 80, 82, 87, 162, 485 y 486 de la LFT.
-- Los montos son brutos y pueden estar sujetos a retenciones de ISR conforme a la LISR.
-- Este documento es informativo y no sustituye la asesoría legal personalizada.
+- Cálculo laboral apegado a los artículos 76, 79, 80, 82, 87, 162, 485 y 486 de la LFT.
+- Retención de ISR estimada con la Tarifa Mensual Art. 96 (Anexo 8 RMF 2026) y exenciones Art. 93 LISR.
+- Este documento es informativo y no sustituye la asesoría legal o contable personalizada.
 `;
   }
+
+  const isr45 = results.isr?.conciliacion45;
+  const isr90 = results.isr?.constitucional90;
+  const isrCompleta = results.isr?.indemnizacionCompleta;
+  const isrPrincipal = tipoAccion === 'despido_ordinario' ? isr90 : isrCompleta;
 
   return `PROPUESTA ECONÓMICA - INDEMNIZACIÓN Y LIQUIDACIÓN LABORAL
 ${'='.repeat(65)}
@@ -203,9 +216,36 @@ RESUMEN TOTAL:
 ${'='.repeat(30)}
 ${
   tipoAccion === 'despido_ordinario'
-    ? `TOTAL ESTIMADO EN CONCILIACIÓN (45 días + finiquito + prima antigüedad): $${results.totalConciliacion45.toFixed(2)}
-TOTAL CONSTITUCIONAL DE LEY (90 días + finiquito + prima antigüedad): $${results.totalConstitucional90.toFixed(2)}`
-    : `TOTAL INDEMNIZACIÓN COMPLETA (90 días + 20 días/año + prima antigüedad + finiquito): $${results.totalIndemnizacionCompleta.toFixed(2)}`
+    ? `CONCILIACIÓN (45 días + finiquito + prima antigüedad):
+  - Total Bruto: $${results.totalConciliacion45.toFixed(2)}${
+    isr45
+      ? `\n  - (-) ISR estimado: -$${isr45.totalIsr.toFixed(2)}\n  - TOTAL NETO ESTIMADO: $${isr45.totalNeto.toFixed(2)}`
+      : ''
+  }
+CONSTITUCIONAL DE LEY (90 días + finiquito + prima antigüedad):
+  - Total Bruto: $${results.totalConstitucional90.toFixed(2)}${
+    isr90
+      ? `\n  - (-) ISR estimado: -$${isr90.totalIsr.toFixed(2)}\n  - TOTAL NETO ESTIMADO: $${isr90.totalNeto.toFixed(2)}`
+      : ''
+  }`
+    : `INDEMNIZACIÓN COMPLETA (90 días + 20 días/año + prima antigüedad + finiquito):
+  - Total Bruto: $${results.totalIndemnizacionCompleta.toFixed(2)}${
+    isrCompleta
+      ? `\n  - (-) ISR estimado (Arts. 93 y 96 LISR): -$${isrCompleta.totalIsr.toFixed(2)}\n  - TOTAL NETO ESTIMADO: $${isrCompleta.totalNeto.toFixed(2)}`
+      : ''
+  }`
+}
+${
+  isrPrincipal
+    ? `
+DETALLE FISCAL ESTIMADO (ARTS. 93, 95 Y 96 LISR 2026 - UMA $${isrPrincipal.umaDiaria.toFixed(2)}):
+${'-'.repeat(30)}
+- Total Exento (UMAs): $${isrPrincipal.totalExento.toFixed(2)} (Separación: ${isrPrincipal.aniosExencion} años × 90 UMAs = $${isrPrincipal.exentoSeparacion.toFixed(2)})
+- Total Gravado: $${isrPrincipal.totalGravado.toFixed(2)}
+- ISR Ordinario (Art. 96 LISR): $${isrPrincipal.isrOrdinario.toFixed(2)}
+- ISR por Separación (Art. 96 párrafo 6° / Art. 95 LISR): $${isrPrincipal.isrSeparacion.toFixed(2)} (Tasa USMO: ${isrPrincipal.tasaEfectivaPorcentaje.toFixed(2)}%)
+`
+    : ''
 }
 
 NOTAS Y ADVERTENCIAS LEGALES:

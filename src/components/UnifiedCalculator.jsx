@@ -20,7 +20,10 @@ import {
   Copy,
   MessageCircle,
   ChevronDown,
-  Send
+  ChevronUp,
+  Send,
+  User,
+  Receipt
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
@@ -162,7 +165,15 @@ const SITUACIONES = [
 ];
 
 const UnifiedCalculator = () => {
-  const { setCurrentStep, initialScenario, salariosMinimosVigentes } = useStore();
+  const {
+    setCurrentStep,
+    initialScenario,
+    salariosMinimosVigentes,
+    modoApp,
+    setModoApp
+  } = useStore();
+  const isProMode = modoApp === 'profesional';
+  const umaDiaria = salariosMinimosVigentes.uma?.diario || 117.31;
   const [activeTab, setActiveTab] = useState(
     initialScenario && initialScenario !== 'finiquito' ? 'indemnizacion' : 'finiquito'
   );
@@ -198,10 +209,16 @@ const UnifiedCalculator = () => {
 
   const [extras, setExtras] = useState([]);
   const [showDetails, setShowDetails] = useState(false);
+  const [showIsrDetails, setShowIsrDetails] = useState(isProMode);
   const [shareFeedback, setShareFeedback] = useState('');
   const [isSummaryVisible, setIsSummaryVisible] = useState(false);
   const summaryRef = useRef(null);
   const isTelegram = Boolean(getTelegramWebApp());
+
+  // En Modo Profesional desplegar el detalle fiscal automáticamente; en Trabajador mantenerlo limpio
+  useEffect(() => {
+    setShowIsrDetails(isProMode);
+  }, [isProMode]);
 
   // Observar si el panel de resumen ya está visible en pantalla (para ocultar la barra flotante móvil)
   useEffect(() => {
@@ -253,6 +270,7 @@ const UnifiedCalculator = () => {
     diasVacaciones,
     diasVacacionesTrabajados,
     salarioMinimo,
+    umaDiaria,
     diasTrabajadosNoPagados,
     tipoAccion
   });
@@ -278,6 +296,13 @@ const UnifiedCalculator = () => {
       : tipoAccion === 'despido_ordinario'
         ? results.totalConstitucional90
         : results.totalIndemnizacionCompleta;
+
+  const isrActivo =
+    activeTab === 'finiquito'
+      ? results.isr.finiquito
+      : tipoAccion === 'despido_ordinario'
+        ? results.isr.constitucional90
+        : results.isr.indemnizacionCompleta;
 
   const montoFiniquitoBarra = results.subtotalDevengado;
   const montoPrimaBarra =
@@ -438,18 +463,43 @@ const UnifiedCalculator = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span
-              className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border"
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Selector de Modo: Trabajador vs Profesional (RH / Abogados) */}
+            <div
+              className="inline-flex items-center p-0.5 rounded-xl border"
               style={{
-                backgroundColor: 'var(--teal-bg)',
-                borderColor: 'var(--teal-border)',
-                color: 'var(--teal-dark)'
+                backgroundColor: 'var(--main-bg)',
+                borderColor: 'var(--border-strong)'
               }}
+              role="group"
+              aria-label="Modo de calculadora"
             >
-              <span className="h-2 w-2 rounded-full bg-teal-500"></span>
-              LFT Actualizada 2026
-            </span>
+              <button
+                type="button"
+                onClick={() => setModoApp('trabajador')}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: !isProMode ? 'var(--btn)' : 'transparent',
+                  color: !isProMode ? 'var(--btn-text)' : 'var(--labels)'
+                }}
+              >
+                <User className="h-3.5 w-3.5" />
+                <span className="hidden xs:inline sm:inline">Trabajador</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoApp('profesional')}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: isProMode ? 'var(--btn)' : 'transparent',
+                  color: isProMode ? 'var(--btn-text)' : 'var(--labels)'
+                }}
+                title="Modo Profesional para RH, Contadores y Abogados Laboralistas"
+              >
+                <Briefcase className="h-3.5 w-3.5" />
+                <span className="hidden xs:inline sm:inline">Profesional</span>
+              </button>
+            </div>
             <ThemeButton />
           </div>
         </div>
@@ -1456,10 +1506,8 @@ const UnifiedCalculator = () => {
             >
               <Scale className="h-3.5 w-3.5 shrink-0" />
               <span>
-                Valores {salariosMinimosVigentes.anio}: SMG $
-                {salariosMinimosVigentes.general.toFixed(2)} | ZLFN $
-                {salariosMinimosVigentes.zlfn.toFixed(2)} | Tope Prima 2 SM: $
-                {formatMXN(results.topePrimaAntiguedad)}
+                {salariosMinimosVigentes.anio}: SMG ${salariosMinimosVigentes.general.toFixed(2)} |
+                ZLFN ${salariosMinimosVigentes.zlfn.toFixed(2)} | UMA ${umaDiaria.toFixed(2)}
               </span>
             </div>
 
@@ -1776,57 +1824,247 @@ const UnifiedCalculator = () => {
                 </div>
               )}
 
-              {/* GRAN TOTAL BANNER (Emerald Teal Box) */}
+              {/* GRAN TOTAL BANNER: Bruto, ISR Estimado y Neto (Emerald Teal Box) */}
               <div
-                className="p-5 rounded-2xl border space-y-2"
+                className="p-5 rounded-2xl border space-y-3"
                 style={{
                   backgroundColor: 'var(--teal-bg)',
                   borderColor: 'var(--teal-border)'
                 }}
               >
-                <div className="flex items-center justify-between">
-                  <span
-                    className="text-xs font-extrabold uppercase tracking-wider"
-                    style={{ color: 'var(--teal-dark)' }}
-                  >
-                    Gran Total Bruto a Recibir
-                  </span>
-                  <span
-                    className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
-                    style={{
-                      backgroundColor: '#0D9488',
-                      color: '#FFFFFF'
-                    }}
-                  >
-                    LFT 2026
-                  </span>
+                <div className="space-y-1.5 text-xs tabular-nums">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold" style={{ color: 'var(--labels)' }}>
+                      Total Bruto (antes de impuestos):
+                    </span>
+                    <span className="font-bold" style={{ color: 'var(--main-text)' }}>
+                      ${formatMXN(totalReferencia)} MXN
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold" style={{ color: 'var(--labels)' }}>
+                      (-) ISR estimado a retener (Arts. 93 y 96 LISR):
+                    </span>
+                    <span className="font-bold text-red-600 dark:text-red-400">
+                      -${formatMXN(isrActivo.totalIsr)} MXN
+                    </span>
+                  </div>
                 </div>
 
-                <div
-                  className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums"
-                  style={{ color: 'var(--teal-dark)' }}
-                >
-                  ${formatMXN(totalReferencia)}{' '}
-                  <span className="text-base font-bold">MXN</span>
+                <div className="pt-2.5 border-t space-y-1" style={{ borderColor: 'var(--teal-border)' }}>
+                  <div className="flex items-center justify-between">
+                    <span
+                      className="text-xs font-extrabold uppercase tracking-wider"
+                      style={{ color: 'var(--teal-dark)' }}
+                    >
+                      Gran Total Neto Estimado
+                    </span>
+                    <span
+                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: '#0D9488',
+                        color: '#FFFFFF'
+                      }}
+                    >
+                      LFT + LISR 2026
+                    </span>
+                  </div>
+
+                  <div
+                    className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums"
+                    style={{ color: 'var(--teal-dark)' }}
+                  >
+                    ${formatMXN(isrActivo.totalNeto)}{' '}
+                    <span className="text-base font-bold">MXN</span>
+                  </div>
                 </div>
 
                 {activeTab === 'indemnizacion' && tipoAccion === 'despido_ordinario' && (
                   <div
-                    className="pt-2 border-t flex items-center justify-between text-xs font-bold tabular-nums"
+                    className="pt-2.5 border-t space-y-1 text-xs tabular-nums"
                     style={{
                       borderColor: 'var(--teal-border)',
                       color: 'var(--main-text)'
                     }}
                   >
-                    <span>Total estimado en Conciliación (45 días):</span>
-                    <span>${formatMXN(results.totalConciliacion45)} MXN</span>
+                    <div className="flex items-center justify-between font-bold">
+                      <span>Conciliación 45 días (Neto est.):</span>
+                      <span>${formatMXN(results.isr.conciliacion45.totalNeto)} MXN</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--labels)' }}>
+                      <span>Bruto 45 días: ${formatMXN(results.totalConciliacion45)}</span>
+                      <span>ISR est.: -${formatMXN(results.isr.conciliacion45.totalIsr)}</span>
+                    </div>
                   </div>
                 )}
 
                 <p className="text-[11px]" style={{ color: 'var(--labels)' }}>
-                  Monto bruto estimado conforme a la LFT (sujeto a exenciones y retenciones de ISR
-                  aplicables).
+                  Retención estimada con Tarifa Mensual Art. 96 (Anexo 8 RMF 2026) y exenciones en
+                  UMA (${umaDiaria.toFixed(2)}).
                 </p>
+              </div>
+
+              {/* Desglose Fiscal de ISR y Exenciones en UMAs (abierto en Modo Profesional, acordeón en Trabajador) */}
+              <div
+                className="rounded-xl border overflow-hidden"
+                style={{
+                  backgroundColor: 'var(--main-bg)',
+                  borderColor: 'var(--brackets)'
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowIsrDetails(!showIsrDetails)}
+                  className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold cursor-pointer"
+                  style={{ color: 'var(--main-text)' }}
+                >
+                  <span className="flex items-center gap-2">
+                    <Receipt className="h-4 w-4" style={{ color: 'var(--main-title)' }} />
+                    <span>Desglose Fiscal: ISR y Exenciones en UMAs (Art. 93 y 96)</span>
+                  </span>
+                  {showIsrDetails ? (
+                    <ChevronUp className="h-4 w-4 shrink-0" style={{ color: 'var(--gray)' }} />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0" style={{ color: 'var(--gray)' }} />
+                  )}
+                </button>
+
+                {showIsrDetails && (
+                  <div
+                    className="px-4 pb-4 pt-2 border-t space-y-3 text-xs tabular-nums"
+                    style={{ borderColor: 'var(--brackets)' }}
+                  >
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr
+                            className="text-[10px] uppercase tracking-wider border-b"
+                            style={{ color: 'var(--gray)', borderColor: 'var(--brackets)' }}
+                          >
+                            <th className="py-1.5 pr-2">Concepto</th>
+                            <th className="py-1.5 px-2 text-right">Exento (UMA)</th>
+                            <th className="py-1.5 pl-2 text-right">Gravado</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y" style={{ borderColor: 'var(--brackets)' }}>
+                          <tr>
+                            <td className="py-1.5 pr-2" style={{ color: 'var(--labels)' }}>
+                              Aguinaldo (30 UMAs)
+                            </td>
+                            <td className="py-1.5 px-2 text-right font-semibold" style={{ color: 'var(--teal-dark)' }}>
+                              ${formatMXN(isrActivo.conceptos.aguinaldo.exento)}
+                            </td>
+                            <td className="py-1.5 pl-2 text-right font-semibold" style={{ color: 'var(--main-text)' }}>
+                              ${formatMXN(isrActivo.conceptos.aguinaldo.gravado)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1.5 pr-2" style={{ color: 'var(--labels)' }}>
+                              Prima Vac. (15 UMAs)
+                            </td>
+                            <td className="py-1.5 px-2 text-right font-semibold" style={{ color: 'var(--teal-dark)' }}>
+                              ${formatMXN(isrActivo.conceptos.primaVacacional.exento)}
+                            </td>
+                            <td className="py-1.5 pl-2 text-right font-semibold" style={{ color: 'var(--main-text)' }}>
+                              ${formatMXN(isrActivo.conceptos.primaVacacional.gravado)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1.5 pr-2" style={{ color: 'var(--labels)' }}>
+                              Vacaciones + Días lab.
+                            </td>
+                            <td className="py-1.5 px-2 text-right" style={{ color: 'var(--gray)' }}>
+                              $0.00
+                            </td>
+                            <td className="py-1.5 pl-2 text-right font-semibold" style={{ color: 'var(--main-text)' }}>
+                              ${formatMXN(
+                                isrActivo.conceptos.vacaciones.gravado +
+                                  isrActivo.conceptos.diasNoPagados.gravado
+                              )}
+                            </td>
+                          </tr>
+                          {isrActivo.totalSeparacionBruto > 0 && (
+                            <tr>
+                              <td className="py-1.5 pr-2" style={{ color: 'var(--labels)' }}>
+                                Indemniz. + Prima Ant. ({isrActivo.aniosExencion}a × 90 UMAs)
+                              </td>
+                              <td className="py-1.5 px-2 text-right font-semibold" style={{ color: 'var(--teal-dark)' }}>
+                                ${formatMXN(isrActivo.exentoSeparacion)}
+                              </td>
+                              <td className="py-1.5 pl-2 text-right font-semibold" style={{ color: 'var(--main-text)' }}>
+                                ${formatMXN(isrActivo.gravadoSeparacion)}
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div
+                      className="p-3 rounded-lg border space-y-1.5 text-[11px]"
+                      style={{
+                        backgroundColor: 'var(--section-light)',
+                        borderColor: 'var(--brackets)'
+                      }}
+                    >
+                      <div className="flex justify-between">
+                        <span style={{ color: 'var(--labels)' }}>Total Exento (Art. 93 LISR):</span>
+                        <span className="font-bold" style={{ color: 'var(--teal-dark)' }}>
+                          ${formatMXN(isrActivo.totalExento)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span style={{ color: 'var(--labels)' }}>Total Base Gravada:</span>
+                        <span className="font-bold" style={{ color: 'var(--main-text)' }}>
+                          ${formatMXN(isrActivo.totalGravado)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between pt-1 border-t" style={{ borderColor: 'var(--brackets)' }}>
+                        <span style={{ color: 'var(--labels)' }}>ISR Ordinario (Art. 96 LISR):</span>
+                        <span className="font-bold" style={{ color: 'var(--main-text)' }}>
+                          ${formatMXN(isrActivo.isrOrdinario)}
+                        </span>
+                      </div>
+                      {isrActivo.subsidioAplicado > 0 && (
+                        <div className="flex justify-between">
+                          <span style={{ color: 'var(--teal-dark)' }}>
+                            Subsidio para el Empleo 2026 acreditado:
+                          </span>
+                          <span className="font-bold" style={{ color: 'var(--teal-dark)' }}>
+                            -${formatMXN(isrActivo.subsidioAplicado)}
+                          </span>
+                        </div>
+                      )}
+                      {isrActivo.esSalarioMinimoPuro && (
+                        <p className="text-[10px]" style={{ color: 'var(--teal-dark)' }}>
+                          * Salario mínimo general exento de retención ordinaria (Art. 96 párrafo 1° LISR).
+                        </p>
+                      )}
+                      {isrActivo.totalSeparacionBruto > 0 && (
+                        <>
+                          <div className="flex justify-between">
+                            <span style={{ color: 'var(--labels)' }}>
+                              ISR Separación (
+                              {isrActivo.metodoSeparacion === 'tasa_usmo_art96_p6'
+                                ? `Tasa USMO ${isrActivo.tasaEfectivaPorcentaje.toFixed(2)}%`
+                                : 'Tarifa Art. 96'}
+                              ):
+                            </span>
+                            <span className="font-bold" style={{ color: 'var(--main-text)' }}>
+                              ${formatMXN(isrActivo.isrSeparacion)}
+                            </span>
+                          </div>
+                          {isrActivo.metodoSeparacion === 'tasa_usmo_art96_p6' && (
+                            <p className="text-[10px]" style={{ color: 'var(--gray)' }}>
+                              USMO (SD × 30): ${formatMXN(isrActivo.usmo)} → ISR USMO: $
+                              {formatMXN(isrActivo.isrUsmo)} (Art. 96 párrafo 6° y Art. 95 LISR).
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Alerta Ámbar en el Recibo para Rescisión */}
@@ -2081,14 +2319,20 @@ const UnifiedCalculator = () => {
                 className="block text-[10px] font-bold uppercase tracking-wider truncate"
                 style={{ color: 'var(--gray)' }}
               >
-                {activeTab === 'finiquito' ? 'Total Finiquito Bruto' : 'Total Liquidación Bruto'}
+                {activeTab === 'finiquito' ? 'Neto Finiquito Est.' : 'Neto Liquidación Est.'}
               </span>
               <span
                 className="block text-xl font-extrabold tracking-tight tabular-nums truncate"
                 style={{ color: 'var(--teal-dark)' }}
               >
-                ${formatMXN(totalReferencia)}{' '}
+                ${formatMXN(isrActivo.totalNeto)}{' '}
                 <span className="text-xs font-bold">MXN</span>
+              </span>
+              <span
+                className="block text-[10px] tabular-nums truncate"
+                style={{ color: 'var(--labels)' }}
+              >
+                Bruto: ${formatMXN(totalReferencia)} • ISR: -${formatMXN(isrActivo.totalIsr)}
               </span>
             </div>
 

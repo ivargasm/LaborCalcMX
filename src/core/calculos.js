@@ -1,3 +1,5 @@
+import { UMA_2026_DIARIA, calcularIsrEscenario } from './isr';
+
 // Motor de cálculo puro conforme a la Ley Federal del Trabajo (LFT vigente)
 // Sin dependencias de React ni del DOM para facilitar pruebas unitarias y reutilización.
 
@@ -148,6 +150,7 @@ export const calcularLiquidacion = (datos = {}) => {
     diasVacaciones = 12,
     diasVacacionesTrabajados = 0,
     salarioMinimo = 315.04,
+    umaDiaria = UMA_2026_DIARIA,
     diasTrabajadosNoPagados = 0,
     tipoAccion = 'despido_ordinario'
   } = datos;
@@ -195,12 +198,48 @@ export const calcularLiquidacion = (datos = {}) => {
   const indemnizacion90 = salarioDiarioIntegrado * 90;
   const indemnizacion20DiasPorAnio = (20 / 365) * diasTrabajados * salarioDiarioIntegrado;
 
-  // 7. Totales
+  // 7. Totales Brutos
   const totalFiniquito = subtotalDevengado + primaAntiguedadFiniquito;
   const totalConciliacion45 = subtotalDevengado + primaAntiguedad + indemnizacion45;
   const totalConstitucional90 = subtotalDevengado + primaAntiguedad + indemnizacion90;
   const totalIndemnizacionCompleta =
     subtotalDevengado + primaAntiguedad + indemnizacion90 + indemnizacion20DiasPorAnio;
+
+  // 8. Estimación Fiscal: Exenciones en UMAs e ISR (Arts. 93, 95 y 96 LISR 2026)
+  const baseFiscalComun = {
+    salarioDiario,
+    salarioMinimo,
+    diasTrabajados,
+    umaDiaria,
+    aguinaldo,
+    vacaciones,
+    primaVacacional,
+    diasNoPagados
+  };
+
+  const isrFiniquito = calcularIsrEscenario({
+    ...baseFiscalComun,
+    primaAntiguedad: primaAntiguedadFiniquito,
+    indemnizacion: 0
+  });
+
+  const isrConciliacion45 = calcularIsrEscenario({
+    ...baseFiscalComun,
+    primaAntiguedad,
+    indemnizacion: indemnizacion45
+  });
+
+  const isrConstitucional90 = calcularIsrEscenario({
+    ...baseFiscalComun,
+    primaAntiguedad,
+    indemnizacion: indemnizacion90
+  });
+
+  const isrIndemnizacionCompleta = calcularIsrEscenario({
+    ...baseFiscalComun,
+    primaAntiguedad,
+    indemnizacion: indemnizacion90 + indemnizacion20DiasPorAnio
+  });
 
   return {
     salarioDiario,
@@ -231,6 +270,13 @@ export const calcularLiquidacion = (datos = {}) => {
     totalIndemnizacionCompleta,
     totalFiniquito45: totalConciliacion45,
     totalFiniquito90:
-      tipoAccion === 'despido_ordinario' ? totalConstitucional90 : totalIndemnizacionCompleta
+      tipoAccion === 'despido_ordinario' ? totalConstitucional90 : totalIndemnizacionCompleta,
+    umaDiaria,
+    isr: {
+      finiquito: isrFiniquito,
+      conciliacion45: isrConciliacion45,
+      constitucional90: isrConstitucional90,
+      indemnizacionCompleta: isrIndemnizacionCompleta
+    }
   };
 };
