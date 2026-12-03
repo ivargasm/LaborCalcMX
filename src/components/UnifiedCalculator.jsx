@@ -25,7 +25,9 @@ import {
   User,
   Receipt,
   FileDown,
-  Columns3
+  Columns3,
+  FolderOpen,
+  Save
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
@@ -36,6 +38,12 @@ import {
 import { generarReporteTxt } from '../core/reporteTxt';
 import { descargarReportePdf } from '../core/reportePdf';
 import {
+  listarCasosGuardados,
+  guardarCaso,
+  duplicarCaso,
+  eliminarCaso
+} from '../services/historialService';
+import {
   buildShareSummaryText,
   copyTextToClipboard,
   openWhatsAppShare,
@@ -44,6 +52,7 @@ import {
 import { getTelegramWebApp, shareViaTelegram } from '../utils/telegram';
 import ThemeButton from './ThemeButton';
 import ScenarioComparisonModal from './ScenarioComparisonModal';
+import SavedCasesDrawer from './SavedCasesDrawer';
 
 const formatMXN = (value) => {
   const num = Number(value) || 0;
@@ -220,6 +229,10 @@ const UnifiedCalculator = () => {
   });
   const [generandoPdf, setGenerandoPdf] = useState(false);
   const [showComparison, setShowComparison] = useState(false);
+  const [showCasesDrawer, setShowCasesDrawer] = useState(false);
+  const [casosGuardados, setCasosGuardados] = useState(() => listarCasosGuardados());
+  const [casoActivoId, setCasoActivoId] = useState(null);
+  const skipAutoOverridesRef = useRef(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showIsrDetails, setShowIsrDetails] = useState(isProMode);
   const [shareFeedback, setShareFeedback] = useState('');
@@ -268,8 +281,12 @@ const UnifiedCalculator = () => {
     setDiasTrabajadosAnio(periodo.diasTrabajadosAnio);
 
     if (periodo.valido) {
-      setDiasVacaciones(periodo.diasVacacionesLey);
-      setDiasTrabajadosNoPagados(periodo.diasQuincenaActual);
+      if (skipAutoOverridesRef.current) {
+        skipAutoOverridesRef.current = false;
+      } else {
+        setDiasVacaciones(periodo.diasVacacionesLey);
+        setDiasTrabajadosNoPagados(periodo.diasQuincenaActual);
+      }
     }
   }, [fechaInicio, fechaFin]);
 
@@ -384,6 +401,92 @@ const UnifiedCalculator = () => {
 
   const scrollToSummary = () => {
     summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const nombreEscenarioCorto =
+    activeTab === 'finiquito'
+      ? 'Finiquito (Renuncia)'
+      : tipoAccion === 'despido_ordinario'
+        ? 'Despido Art. 48'
+        : tipoAccion === 'negativa_reinstalacion'
+          ? 'Negativa Reinstalación'
+          : 'Rescisión Art. 51';
+
+  const suggestedCaseName = expediente.trabajador.trim()
+    ? `${expediente.trabajador.trim()} — ${nombreEscenarioCorto}`
+    : `${nombreEscenarioCorto} (${new Date().toLocaleDateString('es-MX')})`;
+
+  const handleSaveCase = ({ id, nombre }) => {
+    const { caso, casos } = guardarCaso({
+      id,
+      nombre,
+      resumen: {
+        escenario: nombreEscenarioCorto,
+        bruto: totalReferencia,
+        isr: isrActivo.totalIsr,
+        neto: isrActivo.totalNeto,
+        antiguedad: `${results.añosAntiguedad.toFixed(2)} años`
+      },
+      datos: {
+        activeTab,
+        tipoAccion,
+        montoSalarioInput,
+        periodicidadSalario,
+        fechaInicio,
+        fechaFin,
+        diasAguinaldo,
+        diasVacaciones,
+        salarioMinimo,
+        diasTrabajadosNoPagados,
+        extras,
+        causalArt51,
+        descripcionOtros,
+        diasDesdeFalta,
+        esFaltaContinua,
+        expediente
+      }
+    });
+    setCasosGuardados(casos);
+    setCasoActivoId(caso.id);
+  };
+
+  const handleLoadCase = (caso) => {
+    const d = caso?.datos;
+    if (!d) return;
+    skipAutoOverridesRef.current = true;
+    setActiveTab(d.activeTab || 'finiquito');
+    setTipoAccion(d.tipoAccion || 'despido_ordinario');
+    setMontoSalarioInput(Number(d.montoSalarioInput) || 0);
+    setPeriodicidadSalario(d.periodicidadSalario || 'diario');
+    setFechaInicio(d.fechaInicio || '');
+    setFechaFin(d.fechaFin || '');
+    setDiasAguinaldo(Number(d.diasAguinaldo) || 15);
+    setDiasVacaciones(Number(d.diasVacaciones) || 12);
+    setSalarioMinimo(Number(d.salarioMinimo) || salariosMinimosVigentes.general);
+    setDiasTrabajadosNoPagados(Number(d.diasTrabajadosNoPagados) || 0);
+    setExtras(Array.isArray(d.extras) ? d.extras : []);
+    setCausalArt51(d.causalArt51 || 'cambio_unilateral');
+    setDescripcionOtros(d.descripcionOtros || '');
+    setDiasDesdeFalta(Number(d.diasDesdeFalta) || 0);
+    setEsFaltaContinua(Boolean(d.esFaltaContinua));
+    setExpediente(
+      d.expediente || { trabajador: '', empresa: '', puesto: '', folio: '' }
+    );
+    setCasoActivoId(caso.id);
+    mostrarFeedbackCompartir(`Caso "${caso.nombre}" cargado`);
+  };
+
+  const handleDuplicateCase = (id) => {
+    const { casos } = duplicarCaso(id);
+    setCasosGuardados(casos);
+  };
+
+  const handleDeleteCase = (id) => {
+    const nuevos = eliminarCaso(id);
+    setCasosGuardados(nuevos);
+    if (casoActivoId === id) {
+      setCasoActivoId(null);
+    }
   };
 
   const handleDescargarPdf = async () => {
@@ -568,6 +671,19 @@ const UnifiedCalculator = () => {
 
           {isProMode && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowCasesDrawer(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-colors hover:opacity-90 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--section-light)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--main-text)'
+                }}
+              >
+                <FolderOpen className="h-4 w-4" style={{ color: 'var(--main-title)' }} />
+                <span>Casos guardados ({casosGuardados.length})</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowComparison(true)}
@@ -2335,19 +2451,35 @@ const UnifiedCalculator = () => {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setShowComparison(true)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
-                  style={{
-                    backgroundColor: 'var(--section-light)',
-                    borderColor: 'var(--blue-border)',
-                    color: 'var(--blue-text)'
-                  }}
-                >
-                  <Columns3 className="h-4 w-4" />
-                  <span>Comparar escenarios (Renuncia vs. Despido vs. Rescisión)</span>
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowComparison(true)}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
+                    style={{
+                      backgroundColor: 'var(--section-light)',
+                      borderColor: 'var(--blue-border)',
+                      color: 'var(--blue-text)'
+                    }}
+                  >
+                    <Columns3 className="h-3.5 w-3.5 shrink-0" />
+                    <span>Comparar 4</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCasesDrawer(true)}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
+                    style={{
+                      backgroundColor: 'var(--section-light)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--main-text)'
+                    }}
+                  >
+                    <Save className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--main-title)' }} />
+                    <span>Guardar ({casosGuardados.length})</span>
+                  </button>
+                </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -2580,6 +2712,19 @@ const UnifiedCalculator = () => {
             setTipoAccion(accion);
           }
         }}
+      />
+
+      {/* Panel Lateral de Casos y Expedientes Guardados */}
+      <SavedCasesDrawer
+        isOpen={showCasesDrawer}
+        onClose={() => setShowCasesDrawer(false)}
+        casos={casosGuardados}
+        casoActivoId={casoActivoId}
+        suggestedName={suggestedCaseName}
+        onSaveCase={handleSaveCase}
+        onLoadCase={handleLoadCase}
+        onDuplicateCase={handleDuplicateCase}
+        onDeleteCase={handleDeleteCase}
       />
     </div>
   );
