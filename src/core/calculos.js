@@ -280,3 +280,75 @@ export const calcularLiquidacion = (datos = {}) => {
     }
   };
 };
+
+// Construye la tabla comparativa de los 4 escenarios legales a partir del resultado de calcularLiquidacion
+export const construirComparativaEscenarios = (results) => {
+  if (!results || !results.isr) return [];
+
+  const netoBaseFiniquito = results.isr.finiquito.totalNeto;
+
+  return [
+    {
+      id: 'finiquito',
+      tab: 'finiquito',
+      tipoAccion: 'despido_ordinario',
+      titulo: 'Renuncia Voluntaria',
+      subtitulo: 'Finiquito (Arts. 76–87 LFT)',
+      devengado: results.subtotalDevengado,
+      primaAntiguedad: results.primaAntiguedadFiniquito,
+      indemnizacion: 0,
+      bruto: results.totalFiniquito,
+      exento: results.isr.finiquito.totalExento,
+      isr: results.isr.finiquito.totalIsr,
+      neto: netoBaseFiniquito,
+      diferenciaNetaVsFiniquito: 0
+    },
+    {
+      id: 'conciliacion_45',
+      tab: 'indemnizacion',
+      tipoAccion: 'despido_ordinario',
+      titulo: 'Conciliación (45 días)',
+      subtitulo: 'Parámetro habitual CFCRL',
+      devengado: results.subtotalDevengado,
+      primaAntiguedad: results.primaAntiguedad,
+      indemnizacion: results.indemnizacion45,
+      bruto: results.totalConciliacion45,
+      exento: results.isr.conciliacion45.totalExento,
+      isr: results.isr.conciliacion45.totalIsr,
+      neto: results.isr.conciliacion45.totalNeto,
+      diferenciaNetaVsFiniquito: results.isr.conciliacion45.totalNeto - netoBaseFiniquito
+    },
+    {
+      id: 'despido_ordinario',
+      tab: 'indemnizacion',
+      tipoAccion: 'despido_ordinario',
+      titulo: 'Despido Art. 48 (90 d)',
+      subtitulo: 'Indemnización Constitucional',
+      devengado: results.subtotalDevengado,
+      primaAntiguedad: results.primaAntiguedad,
+      indemnizacion: results.indemnizacion90,
+      bruto: results.totalConstitucional90,
+      exento: results.isr.constitucional90.totalExento,
+      isr: results.isr.constitucional90.totalIsr,
+      neto: results.isr.constitucional90.totalNeto,
+      diferenciaNetaVsFiniquito: results.isr.constitucional90.totalNeto - netoBaseFiniquito
+    },
+    {
+      id: 'rescision_patron',
+      tab: 'indemnizacion',
+      tipoAccion: 'rescision_patron',
+      titulo: 'Rescisión / Reinst. Art. 50',
+      subtitulo: '90 días + 20 días por año',
+      devengado: results.subtotalDevengado,
+      primaAntiguedad: results.primaAntiguedad,
+      indemnizacion: results.indemnizacion90 + results.indemnizacion20DiasPorAnio,
+      bruto: results.totalIndemnizacionCompleta,
+      exento: results.isr.indemnizacionCompleta.totalExento,
+      isr: results.isr.indemnizacionCompleta.totalIsr,
+      neto: results.isr.indemnizacionCompleta.totalNeto,
+      diferenciaNetaVsFiniquito:
+        results.isr.indemnizacionCompleta.totalNeto - netoBaseFiniquito
+    }
+  ];
+};
+

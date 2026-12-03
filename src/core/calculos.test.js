@@ -5,7 +5,8 @@ import {
   getDiasVacacionesPorAntiguedad,
   calcularPeriodoLaboral,
   calcularExtrasDiarios,
-  calcularLiquidacion
+  calcularLiquidacion,
+  construirComparativaEscenarios
 } from './calculos';
 import { generarReporteTxt } from './reporteTxt';
 
@@ -246,5 +247,31 @@ describe('generarReporteTxt', () => {
     expect(txtRescision).toContain('RESCISIÓN POR CAUSA IMPUTABLE AL PATRÓN');
     expect(txtRescision).toContain('Me cambiaron de área sin aviso');
     expect(txtRescision).toContain(results.totalIndemnizacionCompleta.toFixed(2));
+  });
+});
+
+describe('construirComparativaEscenarios', () => {
+  it('genera los 4 escenarios ordenados de menor a mayor monto neto con diferencia vs finiquito', () => {
+    const results = calcularLiquidacion({
+      salarioDiario: 1000,
+      diasTrabajados: 365 * 5,
+      diasTrabajadosAnio: 180,
+      diasVacacionesTrabajados: 180,
+      diasTrabajadosNoPagados: 5,
+      salarioMinimo: 315.04,
+      umaDiaria: 117.31
+    });
+
+    const comparativa = construirComparativaEscenarios(results);
+    expect(comparativa).toHaveLength(4);
+    expect(comparativa[0].id).toBe('finiquito');
+    expect(comparativa[0].diferenciaNetaVsFiniquito).toBe(0);
+    expect(comparativa[1].neto).toBeGreaterThan(comparativa[0].neto);
+    expect(comparativa[2].neto).toBeGreaterThan(comparativa[1].neto);
+    expect(comparativa[3].neto).toBeGreaterThan(comparativa[2].neto);
+    expect(comparativa[3].diferenciaNetaVsFiniquito).toBeCloseTo(
+      comparativa[3].neto - comparativa[0].neto,
+      2
+    );
   });
 });

@@ -24,7 +24,8 @@ import {
   Send,
   User,
   Receipt,
-  FileDown
+  FileDown,
+  Columns3
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
@@ -42,6 +43,7 @@ import {
 } from '../utils/shareSummary';
 import { getTelegramWebApp, shareViaTelegram } from '../utils/telegram';
 import ThemeButton from './ThemeButton';
+import ScenarioComparisonModal from './ScenarioComparisonModal';
 
 const formatMXN = (value) => {
   const num = Number(value) || 0;
@@ -217,6 +219,7 @@ const UnifiedCalculator = () => {
     folio: ''
   });
   const [generandoPdf, setGenerandoPdf] = useState(false);
+  const [showComparison, setShowComparison] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showIsrDetails, setShowIsrDetails] = useState(isProMode);
   const [shareFeedback, setShareFeedback] = useState('');
@@ -548,18 +551,38 @@ const UnifiedCalculator = () => {
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {/* Hero Title */}
-        <div className="mb-8 max-w-3xl">
-          <h1
-            className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2 leading-tight"
-            style={{ color: 'var(--main-text)' }}
-          >
-            Cálculo Integral de Finiquito e Indemnización Laboral
-          </h1>
-          <p className="text-sm sm:text-base" style={{ color: 'var(--labels)' }}>
-            Estimación legal fundamentada en la Ley Federal del Trabajo (LFT 2026), salarios mínimos
-            vigentes y criterios jurisprudenciales de la SCJN.
-          </p>
+        {/* Hero Title + Quick Professional Actions */}
+        <div className="mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="max-w-3xl">
+            <h1
+              className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2 leading-tight"
+              style={{ color: 'var(--main-text)' }}
+            >
+              Cálculo Integral de Finiquito e Indemnización Laboral
+            </h1>
+            <p className="text-sm sm:text-base" style={{ color: 'var(--labels)' }}>
+              Estimación legal fundamentada en la Ley Federal del Trabajo (LFT 2026), salarios mínimos
+              vigentes y criterios jurisprudenciales de la SCJN.
+            </p>
+          </div>
+
+          {isProMode && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowComparison(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-colors hover:opacity-90 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--blue-bg)',
+                  borderColor: 'var(--blue-border)',
+                  color: 'var(--blue-text)'
+                }}
+              >
+                <Columns3 className="h-4 w-4" />
+                <span>Comparar 4 escenarios</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="grid lg:grid-cols-12 gap-8 items-start">
@@ -2312,6 +2335,20 @@ const UnifiedCalculator = () => {
                   </div>
                 )}
 
+                <button
+                  type="button"
+                  onClick={() => setShowComparison(true)}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
+                  style={{
+                    backgroundColor: 'var(--section-light)',
+                    borderColor: 'var(--blue-border)',
+                    color: 'var(--blue-text)'
+                  }}
+                >
+                  <Columns3 className="h-4 w-4" />
+                  <span>Comparar escenarios (Renuncia vs. Despido vs. Rescisión)</span>
+                </button>
+
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -2530,6 +2567,20 @@ const UnifiedCalculator = () => {
           </div>
         </div>
       )}
+      {/* Modal de Comparativa Lado a Lado */}
+      <ScenarioComparisonModal
+        isOpen={showComparison}
+        onClose={() => setShowComparison(false)}
+        results={results}
+        activeTab={activeTab}
+        tipoAccion={tipoAccion}
+        onSelectScenario={(tab, accion) => {
+          setActiveTab(tab);
+          if (tab === 'indemnizacion') {
+            setTipoAccion(accion);
+          }
+        }}
+      />
     </div>
   );
 };
