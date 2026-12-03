@@ -23,7 +23,8 @@ import {
   ChevronUp,
   Send,
   User,
-  Receipt
+  Receipt,
+  FileDown
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
@@ -32,6 +33,7 @@ import {
   convertirASalarioDiario
 } from '../hooks/useCalculos';
 import { generarReporteTxt } from '../core/reporteTxt';
+import { descargarReportePdf } from '../core/reportePdf';
 import {
   buildShareSummaryText,
   copyTextToClipboard,
@@ -208,6 +210,13 @@ const UnifiedCalculator = () => {
   const [esFaltaContinua, setEsFaltaContinua] = useState(false);
 
   const [extras, setExtras] = useState([]);
+  const [expediente, setExpediente] = useState({
+    trabajador: '',
+    empresa: '',
+    puesto: '',
+    folio: ''
+  });
+  const [generandoPdf, setGenerandoPdf] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showIsrDetails, setShowIsrDetails] = useState(isProMode);
   const [shareFeedback, setShareFeedback] = useState('');
@@ -372,6 +381,39 @@ const UnifiedCalculator = () => {
 
   const scrollToSummary = () => {
     summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleDescargarPdf = async () => {
+    try {
+      setGenerandoPdf(true);
+      await descargarReportePdf({
+        activeTab,
+        tipoAccion,
+        fechaInicio,
+        fechaFin,
+        diasTrabajados,
+        aniosCompletos,
+        salarioDiario,
+        salarioMinimo,
+        diasAguinaldo,
+        diasTrabajadosAnio,
+        diasVacaciones,
+        diasVacacionesTrabajados,
+        diasTrabajadosNoPagados,
+        results,
+        causalSeleccionadaObj,
+        descripcionOtros,
+        diasDesdeFalta,
+        esFaltaContinua,
+        plazoExcedidoArt52,
+        expediente: isProMode ? expediente : {}
+      });
+      mostrarFeedbackCompartir('¡Propuesta PDF descargada correctamente!');
+    } catch {
+      mostrarFeedbackCompartir('No se pudo generar el PDF. Intenta descargar el .TXT.');
+    } finally {
+      setGenerandoPdf(false);
+    }
   };
 
   const descargarReporte = () => {
@@ -1487,6 +1529,119 @@ const UnifiedCalculator = () => {
                 </div>
               </div>
             </section>
+
+            {/* PASO 4 (Modo Profesional): Datos del Expediente para PDF */}
+            {isProMode && (
+              <section className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center"
+                      style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+                    >
+                      4
+                    </span>
+                    <h2 className="text-lg font-bold" style={{ color: 'var(--main-text)' }}>
+                      Datos del Expediente (Encabezado y Firmas en PDF)
+                    </h2>
+                  </div>
+                  <span
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-full border"
+                    style={{
+                      backgroundColor: 'var(--blue-bg)',
+                      borderColor: 'var(--blue-border)',
+                      color: 'var(--blue-text)'
+                    }}
+                  >
+                    Modo Profesional
+                  </span>
+                </div>
+
+                <div
+                  className="p-6 rounded-2xl border space-y-4"
+                  style={{
+                    backgroundColor: 'var(--section-light)',
+                    borderColor: 'var(--brackets)',
+                    boxShadow: '0 1px 3px 0 var(--shadow)'
+                  }}
+                >
+                  <p className="text-xs" style={{ color: 'var(--gray)' }}>
+                    Campos opcionales. Si los llenas, se incluirán en el encabezado formal y el bloque de firmas al exportar tu propuesta en PDF.
+                  </p>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--labels)' }}>
+                        Nombre del Trabajador
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej: Juan Pérez López"
+                        value={expediente.trabajador}
+                        onChange={(e) => setExpediente({ ...expediente, trabajador: e.target.value })}
+                        className="w-full p-2.5 border rounded-lg text-sm font-medium"
+                        style={{
+                          backgroundColor: 'var(--main-bg)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--main-text)'
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--labels)' }}>
+                        Empresa / Patrón
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej: Comercializadora del Norte S.A. de C.V."
+                        value={expediente.empresa}
+                        onChange={(e) => setExpediente({ ...expediente, empresa: e.target.value })}
+                        className="w-full p-2.5 border rounded-lg text-sm font-medium"
+                        style={{
+                          backgroundColor: 'var(--main-bg)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--main-text)'
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--labels)' }}>
+                        Puesto / Categoría
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej: Analista Administrativo"
+                        value={expediente.puesto}
+                        onChange={(e) => setExpediente({ ...expediente, puesto: e.target.value })}
+                        className="w-full p-2.5 border rounded-lg text-sm font-medium"
+                        style={{
+                          backgroundColor: 'var(--main-bg)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--main-text)'
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--labels)' }}>
+                        Folio / Expediente o Referencia
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej: EXP-2026-041 / Conciliación CFCRL"
+                        value={expediente.folio}
+                        onChange={(e) => setExpediente({ ...expediente, folio: e.target.value })}
+                        className="w-full p-2.5 border rounded-lg text-sm font-medium"
+                        style={{
+                          backgroundColor: 'var(--main-bg)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--main-text)'
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
           </div>
 
           {/* RIGHT COLUMN: RECIBO DESGLOSADO LFT (5 cols on lg, Sticky) */}
@@ -2090,12 +2245,13 @@ const UnifiedCalculator = () => {
               <div className="space-y-2.5">
                 <button
                   type="button"
-                  onClick={descargarReporte}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3.5 font-bold rounded-xl transition-colors hover:opacity-95 cursor-pointer text-sm"
+                  onClick={handleDescargarPdf}
+                  disabled={generandoPdf}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3.5 font-bold rounded-xl transition-colors hover:opacity-95 cursor-pointer text-sm disabled:opacity-60"
                   style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
                 >
-                  <Download className="h-4 w-4" />
-                  Descargar Reporte Legal (.TXT)
+                  <FileDown className="h-4 w-4" />
+                  {generandoPdf ? 'Generando Propuesta PDF...' : 'Descargar Propuesta en PDF'}
                 </button>
 
                 {/* Fila de Compartición Rápida (WhatsApp / Telegram / Copiar) */}
@@ -2156,21 +2312,35 @@ const UnifiedCalculator = () => {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setShowDetails(!showDetails)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
-                  style={{
-                    backgroundColor: 'var(--main-bg)',
-                    borderColor: 'var(--border-strong)',
-                    color: 'var(--main-text)'
-                  }}
-                >
-                  <Calculator className="h-4 w-4" style={{ color: 'var(--main-title)' }} />
-                  {showDetails
-                    ? 'Ocultar desglose matemático de fórmulas'
-                    : 'Ver desglose matemático de fórmulas'}
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={descargarReporte}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
+                    style={{
+                      backgroundColor: 'var(--main-bg)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--main-text)'
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5" style={{ color: 'var(--main-title)' }} />
+                    <span>Descargar .TXT</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowDetails(!showDetails)}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 font-bold rounded-xl border transition-colors hover:opacity-90 cursor-pointer text-xs"
+                    style={{
+                      backgroundColor: 'var(--main-bg)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--main-text)'
+                    }}
+                  >
+                    <Calculator className="h-3.5 w-3.5" style={{ color: 'var(--main-title)' }} />
+                    <span>{showDetails ? 'Ocultar fórmulas' : 'Ver fórmulas'}</span>
+                  </button>
+                </div>
               </div>
 
               {/* Desglose Matemático Expandible */}
