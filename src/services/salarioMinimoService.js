@@ -1,4 +1,4 @@
-const CACHE_KEY = 'laborcalcmx_salarios_minimos_v2';
+const CACHE_KEY = 'laborcalcmx_salarios_minimos_v3';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
 
 export const SALARIOS_MINIMOS_FALLBACK = {
@@ -10,7 +10,13 @@ export const SALARIOS_MINIMOS_FALLBACK = {
     diario: 117.31,
     mensual: 3566.22,
     anual: 42794.64,
-    fuente: 'INEGI'
+    fuente: 'INEGI',
+    actualizadoDesdeApi: false,
+    historico: {
+      2024: 108.57,
+      2025: 113.14,
+      2026: 117.31
+    }
   },
   fuente: 'CONASAMI',
   actualizadoDesdeApi: false
@@ -55,7 +61,14 @@ export const obtenerSalariosMinimosVigentes = async () => {
           anio: Number(data.anio) || SALARIOS_MINIMOS_FALLBACK.anio,
           general: Number(data.general),
           zlfn: Number(data.zlfn),
-          uma: data.uma || SALARIOS_MINIMOS_FALLBACK.uma,
+          uma: {
+            ...SALARIOS_MINIMOS_FALLBACK.uma,
+            ...(data.uma || {}),
+            historico: {
+              ...SALARIOS_MINIMOS_FALLBACK.uma.historico,
+              ...(data.uma?.historico || {})
+            }
+          },
           fuente: data.fuente || 'CONASAMI',
           actualizadoDesdeApi: Boolean(data.actualizadoDesdeApi)
         };
