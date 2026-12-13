@@ -40,13 +40,17 @@ export const useStore = create((set, get) => ({
   },
 
   // Estado del flujo de navegación
-  currentStep: 'welcome', // 'welcome', 'unified'
+  currentStep: 'welcome', // 'welcome', 'unified', 'aguinaldo'
   initialScenario: 'finiquito', // 'finiquito' | 'despido_ordinario' | 'rescision_patron' | 'negativa_reinstalacion'
   setCurrentStep: (step) => set({ currentStep: step }),
   startWithScenario: (scenario) =>
     set({
       initialScenario: scenario,
       currentStep: 'unified'
+    }),
+  openAguinaldoCalculator: () =>
+    set({
+      currentStep: 'aguinaldo'
     }),
 
   // Salarios mínimos vigentes (sincronizados con Banxico SIE o respaldo local)

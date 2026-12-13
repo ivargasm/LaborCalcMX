@@ -41,7 +41,9 @@ const SavedCasesDrawer = ({
   onSaveCase,
   onLoadCase,
   onDuplicateCase,
-  onDeleteCase
+  onDeleteCase,
+  title = 'Casos y Expedientes Guardados',
+  inputPlaceholder = 'Ej: Juan Pérez — Despido Dic 2026'
 }) => {
   const [nombreCaso, setNombreCaso] = useState(suggestedName || '');
   const [busqueda, setBusqueda] = useState('');
@@ -127,7 +129,7 @@ const SavedCasesDrawer = ({
                 className="text-base font-extrabold"
                 style={{ color: 'var(--main-text)' }}
               >
-                Casos y Expedientes Guardados
+                {title}
               </h2>
               <p className="text-[11px]" style={{ color: 'var(--gray)' }}>
                 {casos.length} {casos.length === 1 ? 'caso guardado' : 'casos guardados'} en este
@@ -169,7 +171,7 @@ const SavedCasesDrawer = ({
             type="text"
             value={nombreCaso}
             onChange={(e) => setNombreCaso(e.target.value)}
-            placeholder="Ej: Juan Pérez — Despido Dic 2026"
+            placeholder={inputPlaceholder}
             className="w-full p-2.5 border rounded-lg text-sm font-medium"
             style={{
               backgroundColor: 'var(--section-light)',

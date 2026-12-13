@@ -3,7 +3,11 @@ import {
   listarCasosGuardados,
   guardarCaso,
   duplicarCaso,
-  eliminarCaso
+  eliminarCaso,
+  listarCasosAguinaldo,
+  guardarCasoAguinaldo,
+  duplicarCasoAguinaldo,
+  eliminarCasoAguinaldo
 } from './historialService';
 
 const createMemoryStorage = () => {
@@ -58,5 +62,39 @@ describe('historialService (Casos guardados localmente)', () => {
     const lista4 = eliminarCaso(copia.id, store);
     expect(lista4).toHaveLength(1);
     expect(lista4[0].id).toBe(c1.id);
+  });
+
+  it('mantiene el historial de aguinaldo aislado del historial de liquidaciones', () => {
+    const store = createMemoryStorage();
+
+    guardarCaso(
+      {
+        nombre: 'Caso Finiquito',
+        resumen: { escenario: 'Finiquito', bruto: 10000, isr: 500, neto: 9500 },
+        datos: {}
+      },
+      store
+    );
+
+    const { caso: ag1, casos: listaAg1 } = guardarCasoAguinaldo(
+      {
+        nombre: 'María López — Aguinaldo 2026',
+        resumen: { escenario: 'Aguinaldo 2026 (Art. 174)', bruto: 15000, isr: 1800, neto: 13200 },
+        datos: { montoSalarioInput: 30000, periodicidadSalario: 'mensual' }
+      },
+      store
+    );
+
+    expect(listaAg1).toHaveLength(1);
+    expect(listarCasosGuardados(store)).toHaveLength(1);
+    expect(listarCasosAguinaldo(store)).toHaveLength(1);
+
+    const { caso: agCopia, casos: listaAg2 } = duplicarCasoAguinaldo(ag1.id, store);
+    expect(listaAg2).toHaveLength(2);
+    expect(agCopia.nombre).toBe('María López — Aguinaldo 2026 (copia)');
+
+    const listaAg3 = eliminarCasoAguinaldo(agCopia.id, store);
+    expect(listaAg3).toHaveLength(1);
+    expect(listarCasosGuardados(store)).toHaveLength(1);
   });
 });

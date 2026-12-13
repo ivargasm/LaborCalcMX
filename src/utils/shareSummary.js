@@ -131,6 +131,55 @@ export const buildShareSummaryText = ({
   return lines.join('\n');
 };
 
+export const buildAguinaldoShareText = ({
+  resultado,
+  metodoSeleccionado = 'art174',
+  includeProtocolInUrl = true,
+  appUrl = typeof window !== 'undefined' ? window.location.origin : ''
+}) => {
+  const { periodo, isr, comparativa } = resultado;
+  const activo = metodoSeleccionado === 'art96' ? isr.art96 : isr.art174;
+  const etiquetaMetodo =
+    metodoSeleccionado === 'art96' ? 'Art. 96 LISR (Ley)' : 'Art. 174 RLISR (Reglamento)';
+
+  const lines = [
+    `*RESUMEN AGUINALDO ${periodo.anio} — LABORCALCMX*`,
+    `*Periodo:* ${periodo.fechaInicioEfectiva} al ${periodo.fechaCorteEfectiva} (${periodo.diasComputables}/${periodo.diasDelAnio} días)`,
+    `*Salario Diario Base:* $${formatMXN(resultado.salarioDiario)} MXN`,
+    `*Días de Aguinaldo:* ${resultado.diasAguinaldo} días${periodo.esProporcional ? ` (${resultado.diasPagables.toFixed(2)} d proporcionales)` : ''}`,
+    '',
+    `*Aguinaldo Bruto:* $${formatMXN(resultado.aguinaldoBruto)} MXN`,
+    `- Parte exenta (30 UMAs): $${formatMXN(resultado.aguinaldoExento)} MXN`,
+    `- Parte gravada: $${formatMXN(resultado.aguinaldoGravado)} MXN`,
+    '',
+    `*Retención ISR (${etiquetaMetodo}):* -$${formatMXN(activo.isr)} MXN`,
+    `*AGUINALDO NETO ESTIMADO: $${formatMXN(activo.neto)} MXN*`
+  ];
+
+  if (comparativa.ahorroInmediato >= 0.01) {
+    lines.push(
+      '',
+      `*Comparativa fiscal:*`,
+      `- Art. 174 RLISR: ISR -$${formatMXN(isr.art174.isr)} | Neto $${formatMXN(isr.art174.neto)}`,
+      `- Art. 96 LISR: ISR -$${formatMXN(isr.art96.isr)} | Neto $${formatMXN(isr.art96.neto)}`
+    );
+  }
+
+  lines.push(
+    '',
+    `_Estimación informativa conforme al Art. 87 LFT, Arts. 93 y 96 LISR y Art. 174 RLISR 2026._`
+  );
+
+  if (appUrl) {
+    const cleanUrl = includeProtocolInUrl
+      ? appUrl
+      : appUrl.replace(/^https?:\/\//i, '');
+    lines.push(`Calcula tu aguinaldo gratis en: ${cleanUrl}`);
+  }
+
+  return lines.join('\n');
+};
+
 export const copyTextToClipboard = async (text) => {
   if (navigator.clipboard && window.isSecureContext) {
     await navigator.clipboard.writeText(text);

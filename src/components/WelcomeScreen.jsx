@@ -8,7 +8,8 @@ import {
   RefreshCw,
   Calendar,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  Gift
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { BuyMeACoffeeButton } from './BuyMeACoffeeButton';
@@ -26,7 +27,7 @@ const VACACIONES_TABULADOR = [
 ];
 
 const WelcomeScreen = () => {
-  const { startWithScenario, salariosMinimosVigentes } = useStore();
+  const { startWithScenario, openAguinaldoCalculator, salariosMinimosVigentes } = useStore();
   const { anio, general, zlfn, actualizadoDesdeApi } = salariosMinimosVigentes;
 
   return (
@@ -121,28 +122,35 @@ const WelcomeScreen = () => {
               </p>
 
               {/* CTA Row */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 pt-1">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => startWithScenario('finiquito')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 font-bold rounded-xl shadow-md hover:opacity-95 transition-all text-base cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-4 font-bold rounded-xl shadow-md hover:opacity-95 transition-all text-base cursor-pointer"
                   style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
                 >
-                  <span>Iniciar Cálculo Laboral</span>
+                  <span>Finiquito y Liquidación</span>
                   <ArrowRight className="h-5 w-5" />
                 </button>
 
-                <div
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold"
+                <button
+                  type="button"
+                  onClick={openAguinaldoCalculator}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-4 font-bold rounded-xl border transition-all hover:-translate-y-0.5 text-base cursor-pointer"
                   style={{
-                    backgroundColor: 'var(--section-light)',
-                    borderColor: 'var(--brackets)',
-                    color: 'var(--labels)'
+                    backgroundColor: 'var(--teal-bg)',
+                    borderColor: 'var(--teal-border)',
+                    color: 'var(--teal-dark)'
                   }}
                 >
-                  <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--subtitle)' }} />
-                  <span>Sin registro • 100% gratuito</span>
-                </div>
+                  <Gift className="h-5 w-5 shrink-0" />
+                  <span>Calcular Aguinaldo {anio}</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold" style={{ color: 'var(--labels)' }}>
+                <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--subtitle)' }} />
+                <span>Sin registro • 100% gratuito • Incluye ISR 2026 (Art. 96 y Art. 174 RLISR)</span>
               </div>
 
               {/* 3 Mini Metric Cards */}
@@ -639,6 +647,70 @@ const WelcomeScreen = () => {
                 </div>
               </button>
             </div>
+
+            {/* Banner Destacado: Calculadora de Aguinaldo (Trabajadores activos y Patrones/RH) */}
+            <button
+              type="button"
+              onClick={openAguinaldoCalculator}
+              className="w-full text-left p-6 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-5 transition-all hover:-translate-y-0.5 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--section-light)',
+                borderColor: 'var(--teal-border)',
+                boxShadow: '0 4px 14px -4px var(--shadow)'
+              }}
+            >
+              <div className="flex items-start gap-4">
+                <div
+                  className="p-3 rounded-xl border shrink-0"
+                  style={{
+                    backgroundColor: 'var(--teal-bg)',
+                    borderColor: 'var(--teal-border)',
+                    color: 'var(--teal-dark)'
+                  }}
+                >
+                  <Gift className="h-6 w-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border"
+                      style={{
+                        backgroundColor: 'var(--teal-bg)',
+                        borderColor: 'var(--teal-border)',
+                        color: 'var(--teal-dark)'
+                      }}
+                    >
+                      Nuevo • Art. 87 LFT
+                    </span>
+                    <span
+                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
+                      style={{
+                        backgroundColor: 'var(--blue-bg)',
+                        borderColor: 'var(--blue-border)',
+                        color: 'var(--blue-text)'
+                      }}
+                    >
+                      Art. 174 RLISR vs Art. 96 LISR
+                    </span>
+                  </div>
+                  <h3 className="text-base sm:text-lg font-extrabold" style={{ color: 'var(--main-text)' }}>
+                    ¿Sigues trabajando y quieres calcular tu Aguinaldo {anio}?
+                  </h3>
+                  <p className="text-xs sm:text-sm leading-relaxed max-w-2xl" style={{ color: 'var(--labels)' }}>
+                    Calcula tu aguinaldo anual o proporcional con exención de 30 UMAs, faltas o
+                    incapacidades y comparativa exacta de los 2 métodos legales de retención de ISR.
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold shrink-0 self-start md:self-center"
+                style={{ backgroundColor: 'var(--btn)', color: 'var(--btn-text)' }}
+              >
+                <span>Calcular mi aguinaldo</span>
+                <ArrowRight className="h-4 w-4" />
+              </div>
+            </button>
           </div>
         </section>
 

@@ -27,7 +27,8 @@ import {
   FileDown,
   Columns3,
   FolderOpen,
-  Save
+  Save,
+  Gift
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
@@ -180,10 +181,12 @@ const SITUACIONES = [
 const UnifiedCalculator = () => {
   const {
     setCurrentStep,
+    openAguinaldoCalculator,
     initialScenario,
     salariosMinimosVigentes,
     modoApp,
-    setModoApp
+    setModoApp,
+    sharedData
   } = useStore();
   const isProMode = modoApp === 'profesional';
   const umaDiaria = salariosMinimosVigentes.uma?.diario || 117.31;
@@ -192,13 +195,17 @@ const UnifiedCalculator = () => {
   );
 
   // Salario y periodicidad para facilitar la captura al trabajador
-  const [montoSalarioInput, setMontoSalarioInput] = useState(0);
+  const [montoSalarioInput, setMontoSalarioInput] = useState(
+    Number(sharedData?.salarioDiario) > 0 ? Number(sharedData.salarioDiario) : 0
+  );
   const [periodicidadSalario, setPeriodicidadSalario] = useState('diario');
-  const [salarioDiario, setSalarioDiario] = useState(0);
+  const [salarioDiario, setSalarioDiario] = useState(
+    Number(sharedData?.salarioDiario) > 0 ? Number(sharedData.salarioDiario) : 0
+  );
 
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
-  const [diasAguinaldo, setDiasAguinaldo] = useState(15);
+  const [diasAguinaldo, setDiasAguinaldo] = useState(Number(sharedData?.diasAguinaldo) || 15);
   const [diasVacaciones, setDiasVacaciones] = useState(12);
   const [salarioMinimo, setSalarioMinimo] = useState(salariosMinimosVigentes.general);
   const [diasTrabajadosNoPagados, setDiasTrabajadosNoPagados] = useState(0);
@@ -612,6 +619,21 @@ const UnifiedCalculator = () => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={openAguinaldoCalculator}
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors hover:opacity-90 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--teal-bg)',
+                borderColor: 'var(--teal-border)',
+                color: 'var(--teal-dark)'
+              }}
+              title="Abrir calculadora de Aguinaldo"
+            >
+              <Gift className="h-3.5 w-3.5" />
+              <span>Aguinaldo</span>
+            </button>
+
             {/* Selector de Modo: Trabajador vs Profesional (RH / Abogados) */}
             <div
               className="inline-flex items-center p-0.5 rounded-xl border"

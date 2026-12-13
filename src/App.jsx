@@ -7,6 +7,7 @@ import {
 } from './utils/telegram';
 import WelcomeScreen from './components/WelcomeScreen';
 import UnifiedCalculator from './components/UnifiedCalculator';
+import AguinaldoCalculator from './components/AguinaldoCalculator';
 import Disclaimer from './components/Disclaimer';
 import { BuyMeACoffeeButton } from './components/BuyMeACoffeeButton';
 
@@ -63,7 +64,10 @@ function App() {
       className="min-h-screen transition-colors duration-300"
       style={{ backgroundColor: 'var(--main-bg)' }}
     >
-      <section>{currentStep === 'unified' && <UnifiedCalculator />}</section>
+      <section>
+        {currentStep === 'unified' && <UnifiedCalculator />}
+        {currentStep === 'aguinaldo' && <AguinaldoCalculator />}
+      </section>
 
       <div className="max-w-7xl mx-auto px-6 pb-28 lg:pb-12">
         {/* Footer */}
