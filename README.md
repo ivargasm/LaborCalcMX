@@ -1,36 +1,60 @@
-# LaborCalcMX 💼
+# LaborCalcMX ⚖️
 
-Calculadora web gratuita para calcular liquidaciones laborales en México: finiquitos, indemnizaciones y más. Basada en la Ley Federal del Trabajo.
+Calculadora web gratuita, instalable (PWA) y compatible con Telegram Mini Apps para estimar **finiquitos, liquidaciones por despido/rescisión y aguinaldos en México**, fundamentada artículo por artículo en la **Ley Federal del Trabajo (LFT)**, la **Ley del Impuesto sobre la Renta (LISR 2026)** y el **Reglamento de la LISR (Art. 174)**.
+
+Diseñada con una **interfaz dual** para acercar la ley a cualquier trabajador en segundos y, al mismo tiempo, ofrecer herramientas profesionales para áreas de **Recursos Humanos, contadores y abogados laboralistas**.
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
+![Tests](https://img.shields.io/badge/tests-48%20passing-teal.svg)
 
-## 🎯 Características
+---
 
-- ✅ **Cálculo de Finiquito**: Aguinaldo, vacaciones, prima vacacional y días pendientes
-- ✅ **Cálculo de Indemnización**: Incluye indemnización constitucional (45/90 días) y reinstalación
-- ✅ **Prima de Antigüedad**: Cálculo automático según años trabajados
-- ✅ **Conceptos Extras**: Agrega bonos, vales, comisiones y otros conceptos
-- ✅ **Detalles Transparentes**: Visualiza cada paso del cálculo
-- ✅ **Exportar Reporte**: Descarga tus resultados en formato TXT
-- ✅ **Tema Oscuro/Claro**: Interfaz adaptable a tus preferencias
-- ✅ **Responsive**: Funciona en móviles, tablets y escritorio
+## 🎯 Características Principales
+
+### Para Trabajadores (Modo Trabajador — Cero fricción)
+- ✅ **Diagnóstico guiado en lenguaje llano:** Renuncia voluntaria, despido injustificado, presión/cambio unilateral de condiciones o negativa de reinstalación.
+- ✅ **Finiquito y Vacaciones Dignas (Arts. 76–87 LFT):** Cálculo automático de antigüedad, tabla vigente de Vacaciones Dignas (desde 12 días en el año 1 hasta 32 días), aguinaldo proporcional, prima vacacional (25%) y días pendientes de la quincena en curso.
+- ✅ **Indemnizaciones y Validador Art. 51/52 LFT:** Distingue despido ordinario (90 días de SDI + parámetro de conciliación de 45 días en CFCRL), negativa de reinstalación (Art. 49, incluyendo plataformas digitales) y rescisión imputable al patrón (90 días + 20 días/año) con catálogo de 8 causales y verificador del plazo legal de 30 días naturales.
+- ✅ **Calculadora de Aguinaldo 2026 (Art. 87 LFT):** Soporta salario fijo o variable (promedio últimos 30 días), proporcionalidad exacta (con detección de año bisiesto), incidencias descontables vs. no descontables y alertas de cumplimiento legal.
+- ✅ **Bruto, Exento en UMAs, ISR y Neto:** Calcula retenciones reales con la tarifa mensual Art. 96 (Anexo 8 RMF 2026), exenciones Art. 93 (30 UMAs aguinaldo, 15 UMAs prima vacacional, 90 UMAs/año por separación), Subsidio para el Empleo 2026 y protección al Salario Mínimo.
+- ✅ **Comparativa Dual de ISR en Aguinaldo:** Contrasta en tiempo real el **Art. 174 RLISR** (Fracciones I–V) frente al **Art. 96 LISR**, indicando qué método retiene menos en diciembre.
+- ✅ **PWA Offline y Compartición en 1 clic:** Instalable en Android/iOS, barra flotante móvil en tiempo real, y envío directo por **WhatsApp**, **Telegram** o `Web Share API`.
+
+### Para RH, Contadores y Abogados Laboralistas (Modo Profesional)
+- 💼 **Comparativa Lado a Lado (Mesa de Negociación):** Modal interactivo que contrasta los 4 escenarios legales (Renuncia, Conciliación 45 d, Despido Art. 48 y Rescisión/Reinstalación Art. 50) en Bruto, Exento, ISR, Neto y diferencia neta contra finiquito.
+- 📄 **Exportación a PDF formal y `.TXT` auditable:** Generación 100% en cliente vía `jsPDF` (carga diferida) con fundamento legal, exento/gravado, aviso legal, datos de expediente (trabajador, empresa, puesto, folio) y bloque de firmas.
+- 🗂️ **Historial de Casos Guardados (100% Privado):** Guarda, actualiza, busca, duplica y elimina hasta 50 expedientes por módulo localmente en el navegador (`localStorage`), sin enviar datos personales a ningún servidor.
+- 🏛️ **Indicadores Oficiales Sincronizados:** Consulta automatizada vía Vercel Serverless Function (`/api/salarios-minimos`) a **Banxico SIE** (SMG General y ZLFN) e **INEGI** (UMA vigente e histórica respetando la entrada en vigor del 1 de febrero), con caché de 24 h y respaldo oficial garantizado.
+
+---
+
+## 🛠️ Stack Tecnológico y Arquitectura
+
+- **Frontend:** React 19, Vite 6 (`@vitejs/plugin-react-swc`), Tailwind CSS v4, Lucide React
+- **Estado Global:** Zustand 5 (`src/store/useStore.js`)
+- **Motor de Dominio Puro:** Módulos sin dependencias de React/DOM en `src/core/` (`calculos.js`, `isr.js`, `aguinaldo.js`)
+- **Documentos en Cliente:** `jsPDF` + `jspdf-autotable` con *dynamic import* (code splitting)
+- **PWA & Mensajería:** `vite-plugin-pwa` (Workbox) + integración ligera con Telegram Mini Apps (`window.Telegram.WebApp`)
+- **Backend Mínimo (BFF):** Vercel Serverless Function (`api/salarios-minimos.js`) protegiendo `BANXICO_TOKEN` como secret en servidor
+- **Seguridad y Privacidad:** Arquitectura *Zero-Backend* para datos personales (PII), cabeceras HTTP de seguridad (`CSP`, `HSTS`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) en `vercel.json`
+- **Pruebas:** Vitest 5 (`7` suites / `48` pruebas unitarias) + ESLint 9
+
+---
 
 ## 🚀 Inicio Rápido
 
 ### Prerrequisitos
 
-- Node.js 16+ 
-- npm o yarn
+- Node.js 18+ (recomendado Node.js 20+)
+- npm
 
-### Instalación
+### Instalación y Desarrollo
 
 ```bash
 # Clonar el repositorio
 git clone https://github.com/ivargasm/laborcalcmx.git
-
-# Navegar al directorio
-cd laborcalcmx/calculadora-unificada
+cd laborcalcmx
 
 # Instalar dependencias
 npm install
@@ -39,125 +63,99 @@ npm install
 npm run dev
 ```
 
-La aplicación estará disponible en `http://localhost:5173`
+La aplicación estará disponible en `http://localhost:5173`.
 
-### Compilar para Producción
+### Scripts Disponibles
 
 ```bash
-npm run build
+npm run dev        # Servidor de desarrollo Vite
+npm run build      # Compilación de producción (dist/) + Service Worker PWA
+npm run preview    # Vista previa del build de producción
+npm test           # Ejecuta las 48 pruebas unitarias con Vitest
+npm run test:watch # Vitest en modo watch
+npm run lint       # Análisis estático con ESLint
 ```
 
-Los archivos compilados estarán en la carpeta `dist/`
+### Variables de Entorno (Despliegue en Vercel)
 
-## 📖 Uso
+La aplicación funciona de inmediato con el respaldo oficial 2026 integrado. Para habilitar la consulta en vivo a **Banxico SIE** desde `/api/salarios-minimos`, configura la siguiente variable privada en Vercel (nunca con prefijo `VITE_`):
 
-1. **Ingresa los datos básicos**:
-   - Salario diario
-   - Fecha de ingreso y salida
-   - Días de aguinaldo (por defecto 15)
-   - Salario mínimo vigente
+- `BANXICO_TOKEN`: Token gratuito del Sistema de Información Económica (SIE) de Banxico.
 
-2. **Selecciona el tipo de cálculo**:
-   - **Finiquito**: Para terminación de contrato normal
-   - **Indemnización**: Para despido injustificado o reinstalación
-
-3. **Agrega conceptos adicionales** (opcional):
-   - Días trabajados no pagados
-   - Bonos y comisiones pendientes
-   - Conceptos extras (vales, despensa, etc.)
-
-4. **Visualiza los resultados**:
-   - Resumen de montos
-   - Detalles de cada cálculo
-   - Total a recibir
-
-5. **Descarga el reporte** en formato TXT para tus registros
-
-## 🧮 Cálculos Implementados
-
-### Finiquito
-- **Aguinaldo proporcional**: `(días aguinaldo / 365) × días trabajados año × salario diario`
-- **Vacaciones proporcionales**: `(días vacaciones / 365) × días trabajados × salario diario`
-- **Prima vacacional**: `vacaciones × 0.25` (25%)
-- **Prima de antigüedad**: `(12 / 365) × días trabajados × (2 × salario mínimo)` (≥15 años)
-
-### Indemnización
-- **Indemnización 45 días**: `45 × salario diario integrado`
-- **Indemnización 90 días**: `90 × salario diario integrado`
-- **Reinstalación**: `años trabajados × 20 días × salario diario integrado`
-- **Prima de antigüedad**: Obligatoria en todos los casos
-
-## 🛠️ Tecnologías
-
-- **React 18** - Framework UI
-- **Vite** - Build tool
-- **Zustand** - State management
-- **Tailwind CSS** - Estilos
-- **Lucide React** - Iconos
+---
 
 ## 📁 Estructura del Proyecto
 
-```
-calculadora-unificada/
+```text
+LaborCalcMX/
+├── api/
+│   └── salarios-minimos.js          # Vercel Serverless Function (Banxico SIE + UMA INEGI)
+├── docs/
+│   └── ROADMAP.md                   # Decisiones de producto, canales y arquitectura
+├── public/                          # Íconos PWA, favicon y og-image.png
 ├── src/
+│   ├── core/                        # Motor jurídico-fiscal puro y pruebas (sin React/DOM)
+│   │   ├── calculos.js              # LFT: fechas, Vacaciones Dignas, SDI, finiquito, liquidación
+│   │   ├── isr.js                   # LISR 2026: exenciones UMAs, tarifa Art. 96, Subsidio, USMO
+│   │   ├── aguinaldo.js             # Art. 87 LFT + comparativa Art. 96 LISR vs Art. 174 RLISR
+│   │   ├── reportePdf.js            # Exportador PDF de Finiquito / Liquidación (jsPDF lazy)
+│   │   ├── reporteTxt.js            # Exportador TXT de Finiquito / Liquidación
+│   │   ├── reporteAguinaldoPdf.js   # Exportador PDF de Aguinaldo (jsPDF lazy)
+│   │   ├── reporteAguinaldoTxt.js   # Exportador TXT de Aguinaldo
+│   │   └── *.test.js                # Suite de pruebas unitarias (Vitest)
 │   ├── components/
-│   │   ├── WelcomeScreen.jsx      # Pantalla de bienvenida
-│   │   ├── UnifiedCalculator.jsx  # Calculadora principal
-│   │   ├── ExtrasSection.jsx      # Sección de extras
-│   │   ├── ThemeButton.jsx        # Botón de tema
-│   │   ├── BuyMeACoffeeButton.jsx # Botón de donación
-│   │   └── Disclaimer.jsx         # Aviso legal
+│   │   ├── WelcomeScreen.jsx        # Pantalla de bienvenida y diagnóstico LFT
+│   │   ├── UnifiedCalculator.jsx    # Calculadora integral de Finiquito e Indemnización
+│   │   ├── AguinaldoCalculator.jsx  # Calculadora dedicada de Aguinaldo + ISR dual
+│   │   ├── ScenarioComparisonModal.jsx # Comparativa lado a lado de 4 escenarios
+│   │   ├── SavedCasesDrawer.jsx     # Historial local privado de casos y expedientes
+│   │   ├── Disclaimer.jsx           # Aviso legal e informativo
+│   │   ├── ThemeButton.jsx          # Selector de tema claro/oscuro
+│   │   └── BuyMeACoffeeButton.jsx   # Botón de apoyo al proyecto
 │   ├── hooks/
-│   │   └── useCalculos.js         # Lógica de cálculos
+│   │   └── useCalculos.js           # Puente reactivo (useMemo) hacia src/core/calculos.js
+│   ├── services/
+│   │   ├── salarioMinimoService.js  # Caché local 24h → /api/salarios-minimos → respaldo local
+│   │   └── historialService.js      # Persistencia CRUD local (hasta 50 casos por módulo)
 │   ├── store/
-│   │   └── useStore.js            # Estado global
-│   ├── App.jsx                    # Componente principal
-│   ├── main.jsx                   # Punto de entrada
-│   └── index.css                  # Estilos globales
-├── public/
-├── package.json
-└── vite.config.js
+│   │   └── useStore.js              # Estado global con Zustand
+│   ├── utils/
+│   │   ├── shareSummary.js          # Formateo y compartición WhatsApp / Web Share / portapapeles
+│   │   └── telegram.js              # Integración ligera con Telegram Mini Apps
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
+├── index.html
+├── vercel.json                      # Configuración Vercel y cabeceras HTTP de seguridad
+└── vite.config.js                   # Vite + SWC + Tailwind v4 + VitePWA (Workbox)
 ```
 
-## ⚖️ Base Legal
+---
 
-Los cálculos están basados en:
-- **Ley Federal del Trabajo** (México)
-- **Artículo 87**: Aguinaldo mínimo de 15 días
-- **Artículo 76**: Vacaciones según antigüedad
-- **Artículo 80**: Prima vacacional del 25%
-- **Artículo 162**: Prima de antigüedad (12 días por año)
-- **Artículo 50**: Indemnización por despido injustificado
+## ⚖️ Marco Normativo Implementado
+
+- **Ley Federal del Trabajo (LFT vigente):** Arts. 42 fracc. II, 47 fracc. X, 48, 49, 50, 51, 52, 76 (*Vacaciones Dignas*), 79, 80, 82, 84, 87, 89, 90, 99, 101, 162, 170, 473, 485, 486, 516, 517 fracc. II y 947.
+- **Ley del Impuesto sobre la Renta (LISR 2026):** Arts. 93 fracc. XIII y XIV (exenciones en UMAs), 95 y 96 (Tarifa mensual Anexo 8 RMF 2026 y protección al SMG), y Decreto de Subsidio para el Empleo 2026.
+- **Reglamento de la LISR (RLISR):** Art. 174 fracciones I a V (procedimiento opcional de retención en aguinaldo).
+- **Ley para Determinar el Valor de la UMA:** Art. 5 (entrada en vigor el 1 de febrero de cada ejercicio).
+
+---
 
 ## ⚠️ Aviso Legal
 
-LaborCalcMX proporciona **estimaciones** con fines informativos. Los resultados no constituyen asesoría legal o financiera. Para casos específicos, consulta con un abogado laboralista.
+LaborCalcMX proporciona **estimaciones matemáticas con fines estrictamente informativos y orientadores**. Los resultados no constituyen asesoría jurídica ni dictamen fiscal vinculante. Para casos específicos, rescisión laboral o controversias ante el Centro de Conciliación y Tribunales Laborales, se recomienda acudir a la **PROFEDET** o consultar con un abogado especialista en derecho laboral.
 
-## 🤝 Contribuir
+---
 
-Las contribuciones son bienvenidas:
+## 🤝 Contribuir y Apoyar el Proyecto
 
-1. Fork el proyecto
-2. Crea una rama (`git checkout -b feature/mejora`)
-3. Commit tus cambios (`git commit -m 'Agrega nueva característica'`)
-4. Push a la rama (`git push origin feature/mejora`)
-5. Abre un Pull Request
+Las contribuciones son bienvenidas vía Pull Request (asegúrate de ejecutar `npm test` y `npm run lint` antes de enviar cambios).
 
-## 📝 Licencia
-
-Este proyecto está bajo la Licencia MIT. Ver archivo `LICENSE` para más detalles.
-
-## 💖 Apoya el Proyecto
-
-Si esta herramienta te ha sido útil, considera:
-- ⭐ Dar una estrella al repositorio
+- ⭐ Da una estrella al repositorio
 - ☕ [Invitarme un café](https://buymeacoffee.com/ivargasm)
-- 📢 Compartir con otros
+- 📧 Contacto: `contacto@ivargasm.com`
 
-## 📧 Contacto
-
-- GitHub: [ivargasm](https://github.com/ivargasm)
-- Email: contacto@ivargasm.com
+Este proyecto está bajo la **Licencia MIT** ([LICENSE](./LICENSE)).
 
 ---
 
